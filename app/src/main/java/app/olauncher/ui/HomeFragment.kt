@@ -236,8 +236,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val widgets = HomeWidgets(requireActivity(), prefs, host, object : HomeWidgets.Listener {
             override fun touchListener(view: View, onTap: () -> Unit): View.OnTouchListener =
                 object : ViewSwipeTouchListener(requireContext(), view) {
-                    override fun onSwipeLeft() = performGesture(Constants.Gesture.LEFT)
-                    override fun onSwipeRight() = performGesture(Constants.Gesture.RIGHT)
+                    override fun onSwipeLeft() = performGesture(Constants.Gesture.RIGHT)  // finger moves left = swipe from the right side
+                    override fun onSwipeRight() = performGesture(Constants.Gesture.LEFT)  // finger moves right = swipe from the left side
                     override fun onSwipeUp() = performGesture(Constants.Gesture.UP)
                     override fun onSwipeDown() = performGesture(Constants.Gesture.DOWN)
                     override fun onClick(view: View) = onTap()
@@ -864,8 +864,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun getSwipeGestureListener(context: Context): View.OnTouchListener {
         return object : OnSwipeTouchListener(context) {
-            override fun onSwipeLeft() = performGesture(Constants.Gesture.LEFT)
-            override fun onSwipeRight() = performGesture(Constants.Gesture.RIGHT)
+            override fun onSwipeLeft() = performGesture(Constants.Gesture.RIGHT)  // finger moves left = swipe from the right side
+            override fun onSwipeRight() = performGesture(Constants.Gesture.LEFT)  // finger moves right = swipe from the left side
             override fun onSwipeUp() = performGesture(Constants.Gesture.UP)
             override fun onSwipeDown() = performGesture(Constants.Gesture.DOWN)
 
@@ -890,8 +890,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun getViewSwipeTouchListener(context: Context, view: View): View.OnTouchListener {
         return object : ViewSwipeTouchListener(context, view) {
-            override fun onSwipeLeft() = performGesture(Constants.Gesture.LEFT)
-            override fun onSwipeRight() = performGesture(Constants.Gesture.RIGHT)
+            override fun onSwipeLeft() = performGesture(Constants.Gesture.RIGHT)  // finger moves left = swipe from the right side
+            override fun onSwipeRight() = performGesture(Constants.Gesture.LEFT)  // finger moves right = swipe from the left side
             override fun onSwipeUp() = performGesture(Constants.Gesture.UP)
             override fun onSwipeDown() = performGesture(Constants.Gesture.DOWN)
 
