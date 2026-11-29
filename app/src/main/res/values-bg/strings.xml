@@ -269,7 +269,7 @@
     <string name="double_tap">Двойно докосване</string>
     <string name="choose_app">Изберете</string>
     <string name="action_app">Приложение…</string>
-    <string name="action_app_drawer">Всички приложения</string>
+    <string name="action_app_drawer">Приложения</string>
     <string name="action_notifications">Известия</string>
     <string name="action_lock">Заключване</string>
     <string name="action_search">Търсене в мрежата</string>

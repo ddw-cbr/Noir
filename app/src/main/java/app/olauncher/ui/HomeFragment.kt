@@ -132,6 +132,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private fun applyClockSize() {
         val size = resources.getDimension(R.dimen.time_size) * prefs.clockSizeScale
         binding.clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
+        FontManager.apply(binding.clock, prefs)
+        FontManager.apply(binding.date, prefs)
+        FontManager.apply(binding.weather, prefs)
+        FontManager.apply(binding.tvScreenTime, prefs)
     }
 
     // ---------- Widgets ----------

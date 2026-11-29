@@ -39,6 +39,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-light"
                 android:format12Hour="h:mm"
+                android:format24Hour="H:mm"
                 android:textSize="@dimen/time_size"
                 tools:text="02:34" />
 
