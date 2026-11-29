@@ -139,7 +139,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         if (!prefs.batteryOnTop || batteryReceiver != null) return
         // Sits just under the status bar, or at the very top when it's hidden
         (binding.topBattery.layoutParams as FrameLayout.LayoutParams).topMargin =
-            if (prefs.showStatusBar) 34.dpToPx() else 8.dpToPx()
+            if (prefs.showStatusBar) 26.dpToPx() else 2.dpToPx()
         FontManager.apply(binding.topBattery, prefs)
         batteryReceiver = object : android.content.BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
@@ -149,7 +149,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 if (level < 0) return
                 val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
                 val charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
-                _binding?.topBattery?.text = "${level * 100 / scale}%" + if (charging) "  ·  " + getString(R.string.charging) else ""
+                _binding?.topBattery?.text = "${level * 100 / scale}%"
+                _binding?.topBattery?.charging = charging
             }
         }
         androidx.core.content.ContextCompat.registerReceiver(

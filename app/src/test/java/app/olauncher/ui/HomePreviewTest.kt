@@ -37,7 +37,11 @@ class HomePreviewTest {
     @Config(sdk = [34], qualifiers = "bg-w392dp-h850dp-xxhdpi")
     fun bulgarianInter() = preview("preview_bg_inter", fontId = "inter", below = false)
 
-    private fun preview(name: String, fontId: String, below: Boolean) {
+    @Test
+    @Config(sdk = [34], qualifiers = "bg-w392dp-h850dp-xxhdpi")
+    fun charging() = preview("preview_bg_charging", fontId = "system", below = false, charging = true)
+
+    private fun preview(name: String, fontId: String, below: Boolean, charging: Boolean = false) {
         // Move the clock to 13:57 so the preview doesn't show 0:00
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofHours(13).plusMinutes(57))
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -46,6 +50,10 @@ class HomePreviewTest {
             android.content.Intent(android.content.Intent.ACTION_BATTERY_CHANGED)
                 .putExtra(android.os.BatteryManager.EXTRA_LEVEL, 76)
                 .putExtra(android.os.BatteryManager.EXTRA_SCALE, 100)
+                .putExtra(
+                    android.os.BatteryManager.EXTRA_STATUS,
+                    if (charging) android.os.BatteryManager.BATTERY_STATUS_CHARGING else android.os.BatteryManager.BATTERY_STATUS_DISCHARGING
+                )
         )
         val prefs = Prefs(context)
         prefs.firstOpen = false
@@ -74,11 +82,25 @@ class HomePreviewTest {
         prefs.widgetPosition = if (below) 1 else 0
 
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(2300)) // mid-rotation
         val root = activity.window.decorView
         val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
         Canvas(bitmap).apply { drawColor(Color.BLACK); root.draw(this) }
         val dir = File(System.getProperty("screenshotDir") ?: "screenshots").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+
+        if (charging) {
+            // Frames of one rotation for an animated preview
+            val ring = activity.findViewById<android.view.View>(app.olauncher.R.id.topBattery)
+            val frames = File(dir, "ring_frames").apply { mkdirs() }
+            // Robolectric runs "infinite" animations only once, so step the ring's angle by hand
+            val angle = ring.javaClass.getDeclaredField("angle").apply { isAccessible = true }
+            repeat(24) { i ->
+                angle.setFloat(ring, i * 15f)
+                val frame = Bitmap.createBitmap(ring.width, ring.height, Bitmap.Config.ARGB_8888)
+                Canvas(frame).apply { drawColor(Color.BLACK); ring.draw(this) }
+                File(frames, "f%02d.png".format(i)).outputStream().use { frame.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+        }
     }
 }

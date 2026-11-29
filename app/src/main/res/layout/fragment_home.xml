@@ -95,14 +95,17 @@
     </LinearLayout>
 
     <!-- Battery, small, top center -->
-    <TextView
+    <app.olauncher.ui.ChargingRingTextView
         android:id="@+id/topBattery"
         style="@style/TextDefault"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="46dp"
+        android:layout_height="46dp"
         android:layout_gravity="top|center_horizontal"
-        android:layout_marginTop="34dp"
-        android:padding="6dp"
+        android:layout_marginTop="26dp"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:shadowRadius="0"
         android:textSize="12sp"
         android:visibility="gone"
         tools:text="84%"
