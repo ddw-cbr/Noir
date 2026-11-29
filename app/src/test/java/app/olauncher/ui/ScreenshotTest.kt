@@ -44,6 +44,12 @@ class ScreenshotTest {
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         prefs = Prefs(context)
+        @Suppress("DEPRECATION")
+        context.sendStickyBroadcast(
+            android.content.Intent(android.content.Intent.ACTION_BATTERY_CHANGED)
+                .putExtra(android.os.BatteryManager.EXTRA_LEVEL, 84)
+                .putExtra(android.os.BatteryManager.EXTRA_SCALE, 100)
+        )
         prefs.firstOpen = false
         prefs.firstSettingsOpen = false
         prefs.hideSetDefaultLauncher = true

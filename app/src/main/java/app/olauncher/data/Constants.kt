@@ -109,6 +109,7 @@ object Constants {
         const val LOCK = 4
         const val SETTINGS = 5
         const val SEARCH = 6
+        const val CALL_LOG = 7
     }
 
     object WidgetPosition {

@@ -306,4 +306,12 @@
     <string name="action_search">Web search</string>
     <string name="action_settings">Settings</string>
     <string name="action_none">Nothing</string>
+    <string name="action_call_log">Recent calls</string>
+    <string name="battery_on_top">Battery on top</string>
+    <string name="export_settings">Export settings</string>
+    <string name="import_settings">Import settings</string>
+    <string name="settings_exported">Settings saved</string>
+    <string name="settings_export_failed">Could not save the settings</string>
+    <string name="settings_imported">Settings restored</string>
+    <string name="settings_import_failed">Could not read this file. Choose a file exported from Noir.</string>
 </resources>

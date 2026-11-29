@@ -80,6 +80,26 @@
                     android:gravity="center"
                     android:text="@string/about_olauncher" />
 
+                <TextView
+                    android:id="@+id/exportSettings"
+                    style="@style/TextSmall"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginTop="16dp"
+                    android:layout_marginBottom="8dp"
+                    android:text="@string/export_settings" />
+
+                <TextView
+                    android:id="@+id/importSettings"
+                    style="@style/TextSmall"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginTop="16dp"
+                    android:layout_marginBottom="8dp"
+                    android:text="@string/import_settings" />
+
             </LinearLayout>
 
             <LinearLayout
@@ -236,6 +256,36 @@
                         android:maxLines="1"
                         android:padding="8dp"
                         android:text="1.0" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        style="@style/TextSmall"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_marginEnd="16dp"
+                        android:layout_weight="1"
+                        android:paddingVertical="8dp"
+                        android:text="@string/battery_on_top"
+                        android:textColor="?attr/primaryColor" />
+
+                    <TextView
+                        android:id="@+id/batteryOnTop"
+                        style="@style/TextSmallBold"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="end|bottom"
+                        android:layout_marginEnd="4dp"
+                        android:ellipsize="end"
+                        android:maxWidth="200dp"
+                        android:maxLines="1"
+                        android:padding="8dp"
+                        android:text="@string/on" />
                 </LinearLayout>
 
 

@@ -36,6 +36,7 @@ import app.olauncher.helper.FontManager
 import app.olauncher.helper.WeatherRepository
 import app.olauncher.helper.isAccessServiceEnabled
 import app.olauncher.helper.openSearch
+import app.olauncher.helper.openCallLog
 import app.olauncher.helper.showInputDialog
 import app.olauncher.R
 import app.olauncher.data.AppModel
@@ -72,6 +73,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private val homeAppViews = mutableListOf<TextView>()
     private var homeWidgets: HomeWidgets? = null
 
+    private var batteryReceiver: android.content.BroadcastReceiver? = null
+
     private val calendarPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         homeWidgets?.refresh()
     }
@@ -106,6 +109,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         if (prefs.showStatusBar) showStatusBar()
         else hideStatusBar()
         homeWidgets?.start()
+        startTopBattery()
         populateWeather()
         if ((prefs.weatherOnHome || homeWidgets?.hasWidget(HomeWidgets.WEATHER) == true)
             && WeatherRepository.isStale(requireContext())
@@ -113,6 +117,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     override fun onPause() {
+        stopTopBattery()
         homeWidgets?.stop()
         super.onPause()
     }
@@ -129,6 +134,35 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
     }
 
+    private fun startTopBattery() {
+        binding.topBattery.isVisible = prefs.batteryOnTop
+        if (!prefs.batteryOnTop || batteryReceiver != null) return
+        // Sits just under the status bar, or at the very top when it's hidden
+        (binding.topBattery.layoutParams as FrameLayout.LayoutParams).topMargin =
+            if (prefs.showStatusBar) 34.dpToPx() else 8.dpToPx()
+        FontManager.apply(binding.topBattery, prefs)
+        batteryReceiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                intent ?: return
+                val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+                val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
+                if (level < 0) return
+                val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+                val charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
+                _binding?.topBattery?.text = "${level * 100 / scale}%" + if (charging) "  ·  " + getString(R.string.charging) else ""
+            }
+        }
+        androidx.core.content.ContextCompat.registerReceiver(
+            requireContext(), batteryReceiver, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+    }
+
+    private fun stopTopBattery() {
+        batteryReceiver?.let { runCatching { requireContext().unregisterReceiver(it) } }
+        batteryReceiver = null
+    }
+
     private fun applyClockSize() {
         val size = resources.getDimension(R.dimen.time_size) * prefs.clockSizeScale
         binding.clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
@@ -136,6 +170,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         FontManager.apply(binding.date, prefs)
         FontManager.apply(binding.weather, prefs)
         FontManager.apply(binding.tvScreenTime, prefs)
+        binding.topBattery.setOnClickListener { handleWidgetAction(HomeWidgets.Action.BATTERY) }
     }
 
     // ---------- Widgets ----------
@@ -603,6 +638,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             Constants.GestureAction.NOTIFICATIONS -> expandNotificationDrawer(requireContext())
             Constants.GestureAction.LOCK -> lockScreen(gesture)
             Constants.GestureAction.SEARCH -> requireContext().openSearch()
+            Constants.GestureAction.CALL_LOG -> openCallLog(requireContext())
             Constants.GestureAction.SETTINGS -> try {
                 findNavController().navigate(R.id.action_mainFragment_to_settingsFragment)
             } catch (e: Exception) {

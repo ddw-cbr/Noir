@@ -494,6 +494,19 @@ fun openDialerApp(context: Context) {
     }
 }
 
+fun openCallLog(context: Context) {
+    try {
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            type = android.provider.CallLog.Calls.CONTENT_TYPE
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+    } catch (e: Exception) {
+        // Some dialers don't handle the call log intent; open the dialer instead
+        openDialerApp(context)
+    }
+}
+
 fun openCameraApp(context: Context) {
     try {
         val sendIntent = Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)

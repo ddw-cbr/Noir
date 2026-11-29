@@ -602,7 +602,12 @@ class Prefs(context: Context) {
 
     fun getGestureAction(gesture: String): Int {
         val default = when (gesture) {
-            Constants.Gesture.LEFT -> if (swipeLeftEnabled) Constants.GestureAction.APP else Constants.GestureAction.NONE
+            // Swipe left opens recent calls, unless an app was picked for it before
+            Constants.Gesture.LEFT -> when {
+                !swipeLeftEnabled -> Constants.GestureAction.NONE
+                appPackageSwipeLeft.isBlank() -> Constants.GestureAction.CALL_LOG
+                else -> Constants.GestureAction.APP
+            }
             Constants.Gesture.RIGHT -> if (swipeRightEnabled) Constants.GestureAction.APP else Constants.GestureAction.NONE
             Constants.Gesture.UP -> Constants.GestureAction.APP_DRAWER
             Constants.Gesture.DOWN -> Constants.GestureAction.NOTIFICATIONS
@@ -645,6 +650,10 @@ class Prefs(context: Context) {
         putBoolean(gestureAppKey(gesture, "IS_SHORTCUT"), isShortcut)
         putString(gestureAppKey(gesture, "SHORTCUT_ID"), shortcutId)
     }
+
+    var batteryOnTop: Boolean
+        get() = prefs.getBoolean("BATTERY_ON_TOP", true)
+        set(value) = prefs.edit { putBoolean("BATTERY_ON_TOP", value) }
 
     // ---------- Font ----------
     var fontId: String

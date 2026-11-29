@@ -79,6 +79,24 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     private var citySearchJob: Job? = null
     private var cityDialog: OlDialog? = null
 
+    private val exportLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        uri ?: return@registerForActivityResult
+        val ok = app.olauncher.helper.SettingsBackup.export(requireContext(), uri)
+        requireContext().showToast(if (ok) R.string.settings_exported else R.string.settings_export_failed)
+    }
+
+    private val importLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri ?: return@registerForActivityResult
+        if (app.olauncher.helper.SettingsBackup.import(requireContext(), uri)) {
+            requireContext().showToast(R.string.settings_imported)
+            WeatherRepository.clearCache(requireContext())
+            viewModel.getAppList()
+            viewModel.refreshHome(true)
+            viewModel.refreshWidgets()
+            requireActivity().recreate()
+        } else requireContext().showToast(R.string.settings_import_failed, Toast.LENGTH_LONG)
+    }
+
     private val locationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) useCurrentLocation()
         else requireContext().showToast(R.string.location_permission_denied)
@@ -142,6 +160,12 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.boldFont -> toggleBoldFont()
             R.id.fontName -> findNavController().navigate(R.id.action_settingsFragment_to_fontPickerFragment)
             R.id.clockSize -> showClockSizeMenu(view)
+            R.id.batteryOnTop -> {
+                prefs.batteryOnTop = !prefs.batteryOnTop
+                binding.batteryOnTop.text = getString(if (prefs.batteryOnTop) R.string.on else R.string.off)
+            }
+            R.id.exportSettings -> exportLauncher.launch("noir-settings.json")
+            R.id.importSettings -> importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*"))
             R.id.widgetsCount -> findNavController().navigate(R.id.action_settingsFragment_to_widgetsFragment)
             R.id.foldersCount -> findNavController().navigate(R.id.action_settingsFragment_to_foldersFragment)
             R.id.weatherCity -> showCityDialog()
@@ -207,6 +231,9 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.boldFont.setOnClickListener(this)
         binding.fontName.setOnClickListener(this)
         binding.clockSize.setOnClickListener(this)
+        binding.batteryOnTop.setOnClickListener(this)
+        binding.exportSettings.setOnClickListener(this)
+        binding.importSettings.setOnClickListener(this)
         binding.widgetsCount.setOnClickListener(this)
         binding.foldersCount.setOnClickListener(this)
         binding.weatherCity.setOnClickListener(this)
@@ -655,6 +682,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         Constants.GestureAction.NOTIFICATIONS -> getString(R.string.action_notifications)
         Constants.GestureAction.LOCK -> if (isLockReady()) getString(R.string.action_lock) else getString(R.string.off)
         Constants.GestureAction.SEARCH -> getString(R.string.action_search)
+        Constants.GestureAction.CALL_LOG -> getString(R.string.action_call_log)
         Constants.GestureAction.SETTINGS -> getString(R.string.action_settings)
         else -> getString(R.string.off)
     }
@@ -663,6 +691,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         val actions = listOf(
             Constants.GestureAction.APP to R.string.action_app,
             Constants.GestureAction.APP_DRAWER to R.string.action_app_drawer,
+            Constants.GestureAction.CALL_LOG to R.string.action_call_log,
             Constants.GestureAction.NOTIFICATIONS to R.string.action_notifications,
             Constants.GestureAction.LOCK to R.string.action_lock,
             Constants.GestureAction.SEARCH to R.string.action_search,
@@ -720,6 +749,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.foldersCount.text = FolderStore(requireContext()).getAll().size.toString()
         binding.fontName.text = FontManager.fontById(prefs.fontId).label
         binding.clockSize.text = formatScale(prefs.clockSizeScale)
+        binding.batteryOnTop.text = getString(if (prefs.batteryOnTop) R.string.on else R.string.off)
         populateWeatherSettings()
     }
 
