@@ -70,14 +70,14 @@ class HomePreviewTest {
             prefs.setHomeApp(i + 1, app, stand.packageKey, android.os.Process.myUserHandle().toString(), null, false, "")
         }
         prefs.homeAppsNum = apps.size
-        prefs.weatherCity = if (name.contains("_en_")) "Sofia" else "София"
-        prefs.weatherLatitude = 42.7f
-        prefs.weatherLongitude = 23.3f
+        prefs.weatherCity = "Example"
+        prefs.weatherLatitude = 0.0f
+        prefs.weatherLongitude = 0.0f
         prefs.weatherCacheTime = System.currentTimeMillis()
         prefs.weatherCache = """{"current":{"temperature_2m":7.4,"weather_code":3,"is_day":1},
             "daily":{"time":["2026-11-29","2026-11-30","2026-12-01","2026-12-02","2026-12-03"],
             "weather_code":[3,61,2,0,71],"temperature_2m_max":[8,6,9,11,2],"temperature_2m_min":[1,0,-1,2,-3]}}"""
-        prefs.noteText = if (name.contains("_en_")) "Call mom" else "Обади се на мама"
+        prefs.noteText = if (name.contains("_en_")) "Note" else "Бележка"
         prefs.widgets = listOf(HomeWidgets.WEATHER, HomeWidgets.NOTE)
         prefs.widgetPosition = if (below) 1 else 0
 

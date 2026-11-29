@@ -70,9 +70,9 @@ class ScreenshotTest {
             store.addApp(social.id, FolderApp(it, "pkg.$it", null, "", false, ""))
         }
 
-        prefs.weatherCity = "София"
-        prefs.weatherLatitude = 42.6977f
-        prefs.weatherLongitude = 23.3219f
+        prefs.weatherCity = "Example"
+        prefs.weatherLatitude = 0.0f
+        prefs.weatherLongitude = 0.0f
         prefs.weatherOnHome = true
         prefs.weatherCacheTime = System.currentTimeMillis()
         prefs.weatherCache = """
@@ -82,7 +82,7 @@ class ScreenshotTest {
              "temperature_2m_max":[8.1,6.0,9.2,11.4,2.0],
              "temperature_2m_min":[1.2,0.4,-1.0,2.3,-3.5]}}
         """.trimIndent()
-        prefs.noteText = "Купи хляб и мляко"
+        prefs.noteText = "Бележка"
         prefs.widgets = listOf(HomeWidgets.WEATHER, HomeWidgets.ALARM, HomeWidgets.NOTE, HomeWidgets.BATTERY)
     }
 
