@@ -314,4 +314,5 @@
     <string name="settings_export_failed">Could not save the settings</string>
     <string name="settings_imported">Settings restored</string>
     <string name="settings_import_failed">Could not read this file. Choose a file exported from Noir.</string>
+    <string name="drawer_alphabet">Letters beside app list</string>
 </resources>

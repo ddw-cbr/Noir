@@ -651,6 +651,10 @@ class Prefs(context: Context) {
         putString(gestureAppKey(gesture, "SHORTCUT_ID"), shortcutId)
     }
 
+    var drawerAlphabet: Boolean
+        get() = prefs.getBoolean("DRAWER_ALPHABET", true)
+        set(value) = prefs.edit { putBoolean("DRAWER_ALPHABET", value) }
+
     var batteryOnTop: Boolean
         get() = prefs.getBoolean("BATTERY_ON_TOP", true)
         set(value) = prefs.edit { putBoolean("BATTERY_ON_TOP", value) }

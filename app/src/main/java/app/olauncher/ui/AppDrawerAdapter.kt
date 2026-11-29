@@ -66,6 +66,14 @@ class AppDrawerAdapter(
     private val appFilter = createAppFilter()
     private val myUserHandle = android.os.Process.myUserHandle()
 
+    /** Called whenever the shown (possibly filtered) list changes */
+    var onListShown: ((List<AppModel>) -> Unit)? = null
+
+    override fun onCurrentListChanged(previousList: MutableList<AppModel>, currentList: MutableList<AppModel>) {
+        super.onCurrentListChanged(previousList, currentList)
+        onListShown?.invoke(currentList)
+    }
+
     var appsList: MutableList<AppModel> = mutableListOf()
     var appFilteredList: MutableList<AppModel> = mutableListOf()
 

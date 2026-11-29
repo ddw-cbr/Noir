@@ -164,6 +164,10 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 prefs.batteryOnTop = !prefs.batteryOnTop
                 binding.batteryOnTop.text = getString(if (prefs.batteryOnTop) R.string.on else R.string.off)
             }
+            R.id.drawerAlphabet -> {
+                prefs.drawerAlphabet = !prefs.drawerAlphabet
+                binding.drawerAlphabet.text = getString(if (prefs.drawerAlphabet) R.string.on else R.string.off)
+            }
             R.id.exportSettings -> exportLauncher.launch("noir-settings.json")
             R.id.importSettings -> importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*"))
             R.id.widgetsCount -> findNavController().navigate(R.id.action_settingsFragment_to_widgetsFragment)
@@ -232,6 +236,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.fontName.setOnClickListener(this)
         binding.clockSize.setOnClickListener(this)
         binding.batteryOnTop.setOnClickListener(this)
+        binding.drawerAlphabet.setOnClickListener(this)
         binding.exportSettings.setOnClickListener(this)
         binding.importSettings.setOnClickListener(this)
         binding.widgetsCount.setOnClickListener(this)
@@ -750,6 +755,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.fontName.text = FontManager.fontById(prefs.fontId).label
         binding.clockSize.text = formatScale(prefs.clockSizeScale)
         binding.batteryOnTop.text = getString(if (prefs.batteryOnTop) R.string.on else R.string.off)
+        binding.drawerAlphabet.text = getString(if (prefs.drawerAlphabet) R.string.on else R.string.off)
         populateWeatherSettings()
     }
 

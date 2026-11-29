@@ -24,6 +24,8 @@ import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
 import app.olauncher.data.FolderStore
 import app.olauncher.helper.FontManager
+import app.olauncher.helper.dpToPx
+import app.olauncher.helper.getColorFromAttr
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.FragmentAppDrawerBinding
 import app.olauncher.helper.deletePinnedShortcut
@@ -272,6 +274,7 @@ class AppDrawerFragment : BaseFragment() {
             }
         }
 
+        setupAlphabetScroller()
         binding.recyclerView.layoutManager = linearLayoutManager
         binding.recyclerView.adapter = adapter
         binding.recyclerView.addOnScrollListener(getRecyclerViewOnScrollListener())
@@ -281,6 +284,35 @@ class AppDrawerFragment : BaseFragment() {
         else if (requireContext().isSystemAnimationsDisabled().not())
             binding.recyclerView.layoutAnimation =
                 AnimationUtils.loadLayoutAnimation(requireContext(), R.anim.layout_anim_from_bottom)
+    }
+
+    private fun setupAlphabetScroller() {
+        val scroller = binding.alphabetScroller
+        if (!prefs.drawerAlphabet) {
+            scroller.visibility = View.GONE
+            return
+        }
+        scroller.textColor = requireContext().getColorFromAttr(R.attr.primaryColor)
+        val font = FontManager.fontById(prefs.fontId)
+        scroller.setTypeface(FontManager.typeface(requireContext(), font, FontManager.Weight.REGULAR))
+        scroller.onTouchStarted = { binding.search.hideKeyboard() }
+        scroller.onLetterSelected = { letter ->
+            val index = adapter.currentList.indexOfFirst {
+                it !is AppModel.PrivateSpaceHeader && it.appPackage.isNotEmpty() &&
+                        AlphabetScrollerView.sectionOf(it.appLabel) == letter
+            }
+            if (index >= 0) linearLayoutManager.scrollToPositionWithOffset(index, 0)
+        }
+        adapter.onListShown = { list ->
+            val letters = list
+                .filter { it !is AppModel.PrivateSpaceHeader && it.appPackage.isNotEmpty() }
+                .map { AlphabetScrollerView.sectionOf(it.appLabel) }
+                .distinct()
+            scroller.setLetters(letters)
+            // Keep app names clear of the letters
+            val end = if (scroller.visibility == View.VISIBLE) 36.dpToPx() else 0
+            binding.recyclerView.setPadding(binding.recyclerView.paddingLeft, binding.recyclerView.paddingTop, end, binding.recyclerView.paddingBottom)
+        }
     }
 
     private fun initObservers() {
