@@ -38,6 +38,7 @@ import app.olauncher.helper.isAccessServiceEnabled
 import app.olauncher.helper.openSearch
 import app.olauncher.helper.openCallLog
 import app.olauncher.helper.showInputDialog
+import app.olauncher.helper.showChoiceDialog
 import app.olauncher.R
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
@@ -459,7 +460,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val context = requireContext()
         binding.mainLayout.setOnTouchListener(getSwipeGestureListener(context))
         homeAppViews.forEach { it.setOnTouchListener(getViewSwipeTouchListener(context, it)) }
-        iconAppViews.forEach { it.setOnTouchListener(getViewSwipeTouchListener(context, it)) }
+        iconAppViews.forEachIndexed { index, view -> view.setOnTouchListener(IconDragListener(context, view, index + 1)) }
     }
 
     private fun initClickListeners() {
@@ -903,6 +904,118 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             override fun onClick(view: View) {
                 super.onClick(view)
                 textOnClick(view)
+            }
+        }
+    }
+
+    /**
+     * Icon touches: tap and swipes as usual; hold to pick the icon up and drag it up or down.
+     * Holding without moving opens a small menu (change app / remove).
+     */
+    private inner class IconDragListener(context: Context, private val view: View, private val position: Int) : View.OnTouchListener {
+        private val swipes = object : ViewSwipeTouchListener(context, view) {
+            override fun onSwipeLeft() = performGesture(Constants.Gesture.RIGHT)
+            override fun onSwipeRight() = performGesture(Constants.Gesture.LEFT)
+            override fun onSwipeUp() = performGesture(Constants.Gesture.UP)
+            override fun onSwipeDown() = performGesture(Constants.Gesture.DOWN)
+            override fun onClick(view: View) = textOnClick(view)
+            override fun onLongClick(view: View) {} // handled below
+        }
+        private val slop = android.view.ViewConfiguration.get(context).scaledTouchSlop
+        private var downY = 0f
+        private var dragging = false
+        private var target = position
+        private val pickUp = Runnable { startDrag() }
+
+        override fun onTouch(v: View, event: android.view.MotionEvent): Boolean {
+            when (event.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    downY = event.rawY
+                    dragging = false
+                    view.postDelayed(pickUp, android.view.ViewConfiguration.getLongPressTimeout().toLong())
+                }
+
+                android.view.MotionEvent.ACTION_MOVE -> {
+                    if (dragging) {
+                        drag(event.rawY - downY)
+                        return true
+                    }
+                    if (kotlin.math.abs(event.rawY - downY) > slop) view.removeCallbacks(pickUp)
+                }
+
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                    view.removeCallbacks(pickUp)
+                    if (dragging) {
+                        drop(event.actionMasked == android.view.MotionEvent.ACTION_UP)
+                        return true
+                    }
+                }
+            }
+            if (!dragging) swipes.onTouch(v, event)
+            return true
+        }
+
+        private fun visibleCount() = prefs.iconAppsNum.coerceIn(0, Constants.MAX_ICON_APPS)
+
+        private fun startDrag() {
+            dragging = true
+            target = position
+            view.parent?.requestDisallowInterceptTouchEvent(true)
+            view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+            view.animate().scaleX(1.25f).scaleY(1.25f).setDuration(120).start()
+            view.elevation = 8f
+        }
+
+        private fun drag(dy: Float) {
+            view.translationY = dy
+            val step = view.height.coerceAtLeast(1)
+            val newTarget = (position + Math.round(dy / step)).coerceIn(1, visibleCount())
+            if (newTarget == target) return
+            target = newTarget
+            view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+            // Open a gap where the icon would land
+            iconAppViews.forEachIndexed { i, other ->
+                if (other === view) return@forEachIndexed
+                val p = i + 1
+                val shift = when {
+                    target > position && p in (position + 1)..target -> -step
+                    target < position && p in target until position -> step
+                    else -> 0
+                }
+                other.animate().translationY(shift.toFloat()).setDuration(150).start()
+            }
+        }
+
+        private fun drop(released: Boolean) {
+            dragging = false
+            view.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
+            view.elevation = 0f
+            iconAppViews.forEach {
+                it.animate().cancel()
+                it.translationY = 0f
+            }
+            if (!released) return
+            if (target != position) {
+                prefs.moveSlot(Constants.ICON_SLOT_OFFSET, position, target)
+                populateIconApps()
+            } else showIconMenu(position)
+        }
+    }
+
+    private fun showIconMenu(position: Int) {
+        val slot = Constants.ICON_SLOT_OFFSET + position
+        if (prefs.getAppName(slot).isEmpty()) {
+            showAppList(Constants.iconAppFlag(position), rename = false, includeHiddenApps = true)
+            return
+        }
+        requireContext().showChoiceDialog(
+            R.string.app,
+            listOf(getString(R.string.change_app), getString(R.string.remove))
+        ) { choice ->
+            if (choice == 0) showAppList(Constants.iconAppFlag(position), rename = false, includeHiddenApps = true)
+            else {
+                prefs.clearHomeApp(slot)
+                populateIconApps()
             }
         }
     }

@@ -550,6 +550,22 @@ class Prefs(context: Context) {
         putString("SHORTCUT_ID_$location", shortcutId)
     }
 
+    /** Moves the app in slot [offset]+[from] to [offset]+[to], shifting the ones in between (positions are 1-based) */
+    fun moveSlot(offset: Int, from: Int, to: Int) {
+        if (from == to) return
+        val range = if (from < to) from..to else to..from
+        val slots = range.map { i ->
+            val p = offset + i
+            listOf(getAppName(p), getAppPackage(p), getAppUser(p), getAppActivityClassName(p), getIsShortcut(p).toString(), getShortcutId(p))
+        }.toMutableList()
+        val moved = slots.removeAt(from - range.first)
+        slots.add(to - range.first, moved)
+        range.forEachIndexed { i, position ->
+            val d = slots[i]
+            setHomeApp(offset + position, d[0], d[1], d[2], d[3], d[4].toBoolean(), d[5])
+        }
+    }
+
     fun clearHomeApp(location: Int) = prefs.edit {
         putString("APP_NAME_$location", "")
         putString("APP_PACKAGE_$location", "")

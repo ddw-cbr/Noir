@@ -286,4 +286,5 @@
     <string name="icon_apps">Icon-only apps</string>
     <string name="icon_column">Icon column</string>
     <string name="icon_column_off_hint">Turn on the icon column first</string>
+    <string name="change_app">Change app</string>
 </resources>

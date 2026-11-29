@@ -108,4 +108,51 @@ class IconPackTest {
 
         File(dir, "home_icon_column_layout.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
+
+    @Test
+    fun holdAndDragReordersIcons() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = Prefs(context)
+        prefs.firstOpen = false
+        prefs.launcherRestartTimestamp = System.currentTimeMillis()
+        prefs.homeAlignment = Gravity.END
+        val store = FolderStore(context)
+        val user = android.os.Process.myUserHandle().toString()
+        listOf("Maps", "YouTube", "Music", "Waze").forEachIndexed { i, n ->
+            prefs.setHomeApp(Constants.ICON_SLOT_OFFSET + i + 1, n, store.create(n).packageKey, user, null, false, "")
+        }
+        prefs.iconAppsNum = 4
+
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val looper = shadowOf(Looper.getMainLooper())
+        looper.idleFor(Duration.ofSeconds(1))
+        val icons = activity.findViewById<LinearLayout>(R.id.iconAppsLayout)
+        val first = icons.getChildAt(0)
+        val step = first.height.toFloat()
+        val t = android.os.SystemClock.uptimeMillis()
+        fun touch(action: Int, y: Float) {
+            val e = android.view.MotionEvent.obtain(t, android.os.SystemClock.uptimeMillis(), action, 10f, y, 0)
+            e.setLocation(10f, y)
+            first.dispatchTouchEvent(e)
+        }
+        touch(android.view.MotionEvent.ACTION_DOWN, 10f)
+        looper.idleFor(Duration.ofMillis(800)) // hold: the icon is picked up
+        touch(android.view.MotionEvent.ACTION_MOVE, 10f + step * 2.1f)
+        looper.idleFor(Duration.ofMillis(200))
+        touch(android.view.MotionEvent.ACTION_UP, 10f + step * 2.1f)
+        looper.idleFor(Duration.ofMillis(300))
+
+        val order = (1..4).map { prefs.getAppName(Constants.ICON_SLOT_OFFSET + it) }
+        assertEquals(listOf("YouTube", "Music", "Maps", "Waze"), order)
+    }
+
+    @Test
+    fun moveSlotUp() {
+        val prefs = Prefs(ApplicationProvider.getApplicationContext())
+        listOf("A", "B", "C", "D").forEachIndexed { i, n -> prefs.setHomeApp(100 + i + 1, n, "p.$n", "u", "c.$n", false, "") }
+        prefs.moveSlot(100, 4, 1)
+        assertEquals(listOf("D", "A", "B", "C"), (1..4).map { prefs.getAppName(100 + it) })
+        assertEquals("p.D", prefs.getAppPackage(101))
+        assertEquals("c.D", prefs.getAppActivityClassName(101))
+    }
 }
