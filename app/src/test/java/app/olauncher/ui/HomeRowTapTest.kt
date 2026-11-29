@@ -43,6 +43,6 @@ class HomeRowTapTest {
         assertEquals("Viber", row.text.toString())
         assertEquals(ViewGroup.LayoutParams.MATCH_PARENT, row.layoutParams.width)
         assertEquals(apps.width - apps.paddingLeft - apps.paddingRight, row.width)
-        assertEquals(Gravity.END, row.gravity and Gravity.HORIZONTAL_GRAVITY_MASK)
+        assertEquals(Gravity.getAbsoluteGravity(Gravity.END, row.layoutDirection), row.gravity and Gravity.HORIZONTAL_GRAVITY_MASK)
     }
 }
