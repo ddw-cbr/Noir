@@ -21,7 +21,7 @@ class BatteryRingTest {
     @Test
     fun ringLevels() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val size = (46 * context.resources.displayMetrics.density).toInt()
+        val size = (30 * context.resources.displayMetrics.density).toInt()
         val cases = listOf(100 to false, 60 to false, 25 to false, 5 to false, 60 to true)
         val out = Bitmap.createBitmap(size * cases.size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
@@ -29,7 +29,7 @@ class BatteryRingTest {
         cases.forEachIndexed { i, (level, charging) ->
             val view = ChargingRingTextView(context).apply {
                 setTextColor(Color.WHITE)
-                textSize = 12f
+                textSize = 9f
                 gravity = android.view.Gravity.CENTER
                 text = "$level%"
                 this.level = level

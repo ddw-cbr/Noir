@@ -137,9 +137,9 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private fun startTopBattery() {
         binding.topBattery.isVisible = prefs.batteryOnTop
         if (!prefs.batteryOnTop || batteryReceiver != null) return
-        // Sits just under the status bar, or at the very top when it's hidden
+        // Top right corner: just under the status bar, or at the very top when it's hidden
         (binding.topBattery.layoutParams as FrameLayout.LayoutParams).topMargin =
-            if (prefs.showStatusBar) 26.dpToPx() else 2.dpToPx()
+            if (prefs.showStatusBar) 28.dpToPx() else 6.dpToPx()
         FontManager.apply(binding.topBattery, prefs)
         batteryReceiver = object : android.content.BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {

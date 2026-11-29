@@ -40,10 +40,10 @@ class ChargingRingTextView @JvmOverloads constructor(
             updateWaveAnimation()
         }
 
-    private val density = resources.displayMetrics.density
-    private val minStroke = 0.6f * density
-    private val maxStroke = 2.6f * density
-    private val maxAmplitude = 1.3f * density
+    // Line thickness and wave height follow the ring's size
+    private var minStroke = 0f
+    private var maxStroke = 0f
+    private var maxAmplitude = 0f
     private val waves = 12
 
     /** 0 = smooth circle, 1 = full waves */
@@ -59,6 +59,14 @@ class ChargingRingTextView @JvmOverloads constructor(
     }
 
     private val animationsOff get() = context.isSystemAnimationsDisabled()
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        val size = min(w, h).toFloat()
+        minStroke = (size * 0.014f).coerceAtLeast(1f)
+        maxStroke = size * 0.05f
+        maxAmplitude = size * 0.03f
+    }
 
     override fun onDraw(canvas: Canvas) {
         val stroke = minStroke + (maxStroke - minStroke) * level / 100f

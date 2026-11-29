@@ -94,19 +94,20 @@
             android:visibility="gone" />
     </LinearLayout>
 
-    <!-- Battery, small, top center -->
+    <!-- Battery, small, top right corner -->
     <app.olauncher.ui.ChargingRingTextView
         android:id="@+id/topBattery"
         style="@style/TextDefault"
-        android:layout_width="46dp"
-        android:layout_height="46dp"
-        android:layout_gravity="top|center_horizontal"
-        android:layout_marginTop="26dp"
+        android:layout_width="30dp"
+        android:layout_height="30dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="28dp"
+        android:layout_marginEnd="16dp"
         android:gravity="center"
         android:includeFontPadding="false"
         android:maxLines="1"
         android:shadowRadius="0"
-        android:textSize="12sp"
+        android:textSize="9sp"
         android:visibility="gone"
         tools:text="84%"
         tools:visibility="visible" />
