@@ -639,6 +639,10 @@ class Prefs(context: Context) {
         putString(gestureAppKey(gesture, "SHORTCUT_ID"), shortcutId)
     }
 
+    var iconAppsNum: Int
+        get() = prefs.getInt("ICON_APPS_NUM", 0)
+        set(value) = prefs.edit { putInt("ICON_APPS_NUM", value) }
+
     var drawerAlphabet: Boolean
         get() = prefs.getBoolean("DRAWER_ALPHABET", true)
         set(value) = prefs.edit { putBoolean("DRAWER_ALPHABET", value) }

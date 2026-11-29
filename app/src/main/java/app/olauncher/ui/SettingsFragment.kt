@@ -118,6 +118,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         checkAdminPermission()
 
         binding.homeAppsNum.text = prefs.homeAppsNum.toString()
+        binding.iconAppsNum.text = prefs.iconAppsNum.toString()
         populateProMessage()
         populateKeyboardText()
         populateScreenTimeOnOff()
@@ -147,6 +148,13 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             // R.id.homeButtonRecents -> toggleHomeButtonRecents()
             R.id.autoShowKeyboard -> toggleKeyboardText()
             R.id.homeAppsNum -> showHomeAppsNumMenu(view)
+            R.id.iconAppsNum -> view.showPopupMenu(
+                configure = { menu -> for (n in 0..Constants.MAX_ICON_APPS) menu.add(Menu.NONE, n, n, n.toString()) }
+            ) { item ->
+                prefs.iconAppsNum = item.itemId
+                binding.iconAppsNum.text = item.itemId.toString()
+                viewModel.refreshHome(true)
+            }
             R.id.alignment -> showAlignmentMenu(view)
             R.id.statusBar -> toggleStatusBar()
             R.id.dateTime -> showDateTimeMenu(view)
@@ -210,6 +218,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         // Home button for recents feature disabled
         // binding.homeButtonRecents.setOnClickListener(this)
         binding.homeAppsNum.setOnClickListener(this)
+        binding.iconAppsNum.setOnClickListener(this)
         binding.screenTimeOnOff.setOnClickListener(this)
         binding.alignment.setOnClickListener(this)
         binding.statusBar.setOnClickListener(this)

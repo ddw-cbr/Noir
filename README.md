@@ -10,6 +10,8 @@ license (GPLv3). The original README is kept in [OLAUNCHER_README.md](OLAUNCHER_
 - Regular Android widgets, optionally shown in black & white or inverted
 - 27 fonts, all with full Cyrillic support, and an adjustable clock size
 - Folders, up to 15 apps on the home screen
+- Optional icon-only column (up to 8 apps) on the other half of the home screen, with Noir's own
+  thin line icons (original symbols, not the apps' logos) and a letter icon for other apps
 - Configurable gestures: swipe left/right/up/down and double tap
   (app, app list, recent calls, notifications, lock screen, web search, settings)
 - Letter index beside the app list with a wave animation

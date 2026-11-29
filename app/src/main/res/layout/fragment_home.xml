@@ -74,15 +74,33 @@
             android:orientation="vertical"
             android:visibility="gone" />
 
-        <!-- Home apps, filled in from code -->
+        <!-- Apps: optional icon-only column on one half, names on the other. Filled in from code. -->
         <LinearLayout
-            android:id="@+id/homeAppsLayout"
+            android:id="@+id/appsRow"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:gravity="center_vertical"
-            android:orientation="vertical"
-            android:paddingTop="8dp" />
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/iconAppsLayout"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:orientation="vertical"
+                android:paddingTop="8dp"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/homeAppsLayout"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:orientation="vertical"
+                android:paddingTop="8dp" />
+        </LinearLayout>
 
         <!-- Widgets below the apps -->
         <LinearLayout

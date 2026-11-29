@@ -283,4 +283,5 @@
     <string name="settings_import_failed">Could not read this file. Choose a file exported from Noir.</string>
     <string name="drawer_alphabet">Letters beside app list</string>
     <string name="weather_attribution">Weather data by Open-Meteo.com (CC BY 4.0)</string>
+    <string name="icon_apps">Icon-only apps</string>
 </resources>

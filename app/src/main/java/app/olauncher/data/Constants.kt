@@ -73,6 +73,14 @@ object Constants {
     const val MAX_HOME_APPS = 15
     private const val FLAG_SET_HOME_APP_BASE = 200
     fun homeAppFlag(position: Int) = FLAG_SET_HOME_APP_BASE + position
+    // Icon-only apps: stored like home apps in slots ICON_SLOT_OFFSET + 1.., picked with flags 401..
+    const val MAX_ICON_APPS = 8
+    const val ICON_SLOT_OFFSET = 100
+    private const val FLAG_SET_ICON_APP_BASE = 400
+    fun iconAppFlag(position: Int) = FLAG_SET_ICON_APP_BASE + position
+    fun iconAppPosition(flag: Int) =
+        if (flag in (FLAG_SET_ICON_APP_BASE + 1)..(FLAG_SET_ICON_APP_BASE + MAX_ICON_APPS)) flag - FLAG_SET_ICON_APP_BASE else -1
+
     fun homeAppPosition(flag: Int) =
         if (flag in (FLAG_SET_HOME_APP_BASE + 1)..(FLAG_SET_HOME_APP_BASE + MAX_HOME_APPS)) flag - FLAG_SET_HOME_APP_BASE else -1
 

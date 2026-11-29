@@ -71,6 +71,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private val binding get() = _binding!!
 
     private val homeAppViews = mutableListOf<TextView>()
+    private val iconAppViews = mutableListOf<android.widget.ImageView>()
     private var homeWidgets: HomeWidgets? = null
 
     private var batteryReceiver: android.content.BroadcastReceiver? = null
@@ -94,6 +95,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         deviceManager = context?.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
 
         createHomeAppViews()
+        createIconAppViews()
         initObservers()
         setHomeAlignment(prefs.homeAlignment)
         initSwipeTouchListener()
@@ -131,6 +133,44 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             view.tag = position.toString()
             binding.homeAppsLayout.addView(view)
             homeAppViews.add(view)
+        }
+    }
+
+    private fun createIconAppViews() {
+        binding.iconAppsLayout.removeAllViews()
+        iconAppViews.clear()
+        for (position in 1..Constants.MAX_ICON_APPS) {
+            val view = layoutInflater.inflate(R.layout.item_icon_app, binding.iconAppsLayout, false) as android.widget.ImageView
+            view.id = View.generateViewId()
+            // Icon apps live in their own slots after the named ones; launching works the same way
+            view.tag = (Constants.ICON_SLOT_OFFSET + position).toString()
+            view.layoutParams = (view.layoutParams as LinearLayout.LayoutParams).apply {
+                width = resources.getDimensionPixelSize(R.dimen.icon_app_height)
+            }
+            view.visibility = View.GONE
+            binding.iconAppsLayout.addView(view)
+            iconAppViews.add(view)
+        }
+    }
+
+    private fun populateIconApps() {
+        val count = prefs.iconAppsNum.coerceIn(0, Constants.MAX_ICON_APPS)
+        binding.iconAppsLayout.isVisible = count > 0
+        iconAppViews.forEachIndexed { index, view ->
+            val slot = Constants.ICON_SLOT_OFFSET + index + 1
+            view.isVisible = index < count
+            if (index >= count) return@forEachIndexed
+            val name = prefs.getAppName(slot)
+            val packageName = prefs.getAppPackage(slot)
+            val exists = name.isNotEmpty() && slotExists(
+                packageName, prefs.getAppUser(slot), prefs.getIsShortcut(slot), prefs.getShortcutId(slot)
+            )
+            if (!exists && name.isNotEmpty()) prefs.clearHomeApp(slot)
+            view.contentDescription = if (exists) name else getString(R.string.long_press_to_select_app)
+            view.setImageDrawable(
+                if (exists) app.olauncher.helper.IconPack.icon(requireContext(), packageName, name)
+                else app.olauncher.helper.IconPack.emptySlot(requireContext())
+            )
         }
     }
 
@@ -325,6 +365,11 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     override fun onLongClick(view: View): Boolean {
+        val iconPosition = iconAppViews.indexOf(view) + 1
+        if (iconPosition > 0) {
+            showAppList(Constants.iconAppFlag(iconPosition), rename = false, includeHiddenApps = true)
+            return true
+        }
         val position = homeAppViews.indexOf(view) + 1
         if (position > 0) {
             showAppList(Constants.homeAppFlag(position), prefs.getAppName(position).isNotEmpty(), true)
@@ -414,6 +459,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val context = requireContext()
         binding.mainLayout.setOnTouchListener(getSwipeGestureListener(context))
         homeAppViews.forEach { it.setOnTouchListener(getViewSwipeTouchListener(context, it)) }
+        iconAppViews.forEach { it.setOnTouchListener(getViewSwipeTouchListener(context, it)) }
     }
 
     private fun initClickListeners() {
@@ -432,7 +478,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.weather.setOnLongClickListener(this)
 
         // These fire only on d-pad/keyboard events; touch is consumed by ViewSwipeTouchListener
-        homeAppViews.forEach {
+        (homeAppViews + iconAppViews).forEach {
             it.setOnClickListener(this)
             it.setOnLongClickListener(this)
         }
@@ -443,6 +489,13 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.homeAppsLayout.gravity = horizontalGravity or verticalGravity
         binding.dateTimeLayout.gravity = horizontalGravity
         homeAppViews.forEach { it.gravity = horizontalGravity }
+        // Icons sit on the other half: on the left when names are on the right, and the other way round
+        val iconsOnRight = horizontalGravity == Gravity.START
+        val iconSide = if (iconsOnRight) Gravity.END else Gravity.START
+        binding.iconAppsLayout.gravity = iconSide or verticalGravity
+        iconAppViews.forEach { (it.layoutParams as LinearLayout.LayoutParams).gravity = iconSide }
+        binding.appsRow.removeView(binding.iconAppsLayout)
+        binding.appsRow.addView(binding.iconAppsLayout, if (iconsOnRight) 1 else 0)
         if (homeWidgets != null) setupWidgets()
         if (_binding != null) positionBattery()
     }
@@ -499,6 +552,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
             populateScreenTime()
 
+        populateIconApps()
         val homeAppsNum = prefs.homeAppsNum.coerceAtMost(Constants.MAX_HOME_APPS)
         for (position in 1..homeAppsNum) {
             val view = homeAppViews[position - 1]
@@ -513,6 +567,26 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 )
             ) prefs.clearHomeApp(position)
         }
+    }
+
+    /** Whether the app, shortcut or folder in a slot still exists */
+    private fun slotExists(packageName: String, userString: String, isShortcut: Boolean, shortcutId: String?): Boolean {
+        if (FolderStore.isFolder(packageName))
+            return FolderStore(requireContext()).get(FolderStore.folderId(packageName)) != null
+        val userHandle = getUserHandleFromString(requireContext(), userString)
+        if (isShortcut) {
+            val launcherApps = requireContext().getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
+            val query = LauncherApps.ShortcutQuery().apply {
+                setPackage(packageName)
+                setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED)
+            }
+            return try {
+                launcherApps.getShortcuts(query, userHandle)?.any { it.id == shortcutId } == true
+            } catch (e: Exception) {
+                false
+            }
+        }
+        return isPackageInstalled(requireContext(), packageName, userString)
     }
 
     private fun setHomeAppText(

@@ -1,0 +1,103 @@
+package app.olauncher.ui
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.os.Looper
+import android.view.Gravity
+import android.widget.ImageView
+import android.widget.LinearLayout
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.olauncher.MainActivity
+import app.olauncher.R
+import app.olauncher.data.Constants
+import app.olauncher.data.FolderStore
+import app.olauncher.data.Prefs
+import app.olauncher.helper.IconPack
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.time.Duration
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "bg-w392dp-h850dp-xxhdpi")
+class IconPackTest {
+
+    private val dir = File(System.getProperty("screenshotDir") ?: "screenshots").apply { mkdirs() }
+
+    @Test
+    fun iconSheet() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val apps = listOf(
+            "Maps" to "com.google.android.apps.maps", "YouTube" to "com.google.android.youtube",
+            "YT Music" to "com.google.android.apps.youtube.music", "Waze" to "com.waze",
+            "Chrome" to "com.android.chrome", "Messenger" to "com.facebook.orca", "Viber" to "com.viber.voip",
+            "Gallery" to "com.sec.android.gallery3d", "Storytel" to "grit.storytel.app",
+            "Phone" to "com.samsung.android.dialer", "Messages" to "com.samsung.android.messaging",
+            "Camera" to "com.sec.android.app.camera", "Settings" to "com.android.settings",
+            "Calendar" to "com.samsung.android.calendar", "Clock" to "com.sec.android.app.clockpackage",
+            "Gmail" to "com.google.android.gm", "Spotify" to "com.spotify.music", "Instagram" to "com.instagram.android",
+            "WhatsApp" to "com.whatsapp", "Telegram" to "org.telegram.messenger",
+            "Folder" to Constants.FOLDER_PACKAGE_PREFIX + "x", "Банка" to "unknown.bank", "Notes" to "unknown.notes",
+        )
+        val cell = 220; val icon = 96; val cols = 6
+        val rows = (apps.size + cols - 1) / cols
+        val bitmap = Bitmap.createBitmap(cell * cols, cell * rows, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap).apply { drawColor(Color.BLACK) }
+        val label = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.GRAY; textSize = 26f; textAlign = Paint.Align.CENTER }
+        apps.forEachIndexed { i, (name, pkg) ->
+            val x = (i % cols) * cell; val y = (i / cols) * cell
+            val d = IconPack.icon(context, pkg, name)
+            d.setBounds(x + (cell - icon) / 2, y + 40, x + (cell + icon) / 2, y + 40 + icon)
+            d.draw(canvas)
+            canvas.drawText(name, x + cell / 2f, y + 180f, label)
+        }
+        File(dir, "icon_pack.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
+    fun homeWithIconColumn() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = Prefs(context)
+        prefs.firstOpen = false
+        prefs.firstSettingsOpen = false
+        prefs.hideSetDefaultLauncher = true
+        prefs.launcherRestartTimestamp = System.currentTimeMillis()
+        prefs.homeAlignment = Gravity.END
+        val store = FolderStore(context)
+        val user = android.os.Process.myUserHandle().toString()
+        listOf("Chrome", "YT Music", "Messenger", "Viber", "Gallery", "Storytel").forEachIndexed { i, n ->
+            prefs.setHomeApp(i + 1, n, store.create(n).packageKey, user, null, false, "")
+        }
+        prefs.homeAppsNum = 6
+        // Robolectric has no installed apps, so folders fill the icon slots; the last slot stays empty
+        listOf("Maps", "YouTube", "Waze").forEachIndexed { i, n ->
+            prefs.setHomeApp(Constants.ICON_SLOT_OFFSET + i + 1, n, store.create(n).packageKey, user, null, false, "")
+        }
+        prefs.iconAppsNum = 4
+
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        val icons = activity.findViewById<LinearLayout>(R.id.iconAppsLayout)
+        val row = activity.findViewById<LinearLayout>(R.id.appsRow)
+        assertEquals(android.view.View.VISIBLE, icons.visibility)
+        assertEquals("icons on the left half when names are on the right", icons, row.getChildAt(0))
+        assertEquals(4, (0 until icons.childCount).count { icons.getChildAt(it).visibility == android.view.View.VISIBLE })
+        assertTrue((icons.getChildAt(0) as ImageView).drawable != null)
+
+        val root = activity.window.decorView
+        val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+        Canvas(bitmap).apply { drawColor(Color.BLACK); root.draw(this) }
+        File(dir, "home_icon_column_layout.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+}
