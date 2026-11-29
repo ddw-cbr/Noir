@@ -261,4 +261,5 @@
     <string name="settings_imported">Настройките са възстановени</string>
     <string name="settings_import_failed">Файлът не може да се прочете. Изберете файл, експортиран от Noir.</string>
     <string name="drawer_alphabet">Букви до списъка</string>
+    <string name="weather_attribution">Данни за времето: Open-Meteo.com (CC BY 4.0)</string>
 </resources>

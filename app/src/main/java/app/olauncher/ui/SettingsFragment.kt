@@ -222,6 +222,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.fontName.setOnClickListener(this)
         binding.clockSize.setOnClickListener(this)
         binding.batteryOnTop.setOnClickListener(this)
+        binding.weatherAttribution.setOnClickListener { requireContext().openUrl("https://open-meteo.com/") }
         binding.drawerAlphabet.setOnClickListener(this)
         binding.exportSettings.setOnClickListener(this)
         binding.importSettings.setOnClickListener(this)
