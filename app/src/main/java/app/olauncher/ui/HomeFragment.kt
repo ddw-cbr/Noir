@@ -149,7 +149,9 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 if (level < 0) return
                 val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
                 val charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
-                _binding?.topBattery?.text = "${level * 100 / scale}%"
+                val percent = level * 100 / scale
+                _binding?.topBattery?.text = "$percent%"
+                _binding?.topBattery?.level = percent
                 _binding?.topBattery?.charging = charging
             }
         }

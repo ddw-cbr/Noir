@@ -94,9 +94,9 @@ class HomePreviewTest {
             val ring = activity.findViewById<android.view.View>(app.olauncher.R.id.topBattery)
             val frames = File(dir, "ring_frames").apply { mkdirs() }
             // Robolectric runs "infinite" animations only once, so step the ring's angle by hand
-            val angle = ring.javaClass.getDeclaredField("angle").apply { isAccessible = true }
+            val phase = ring.javaClass.getDeclaredField("phase").apply { isAccessible = true }
             repeat(24) { i ->
-                angle.setFloat(ring, i * 15f)
+                phase.setFloat(ring, (i * 2 * Math.PI / 24).toFloat())
                 val frame = Bitmap.createBitmap(ring.width, ring.height, Bitmap.Config.ARGB_8888)
                 Canvas(frame).apply { drawColor(Color.BLACK); ring.draw(this) }
                 File(frames, "f%02d.png".format(i)).outputStream().use { frame.compress(Bitmap.CompressFormat.PNG, 100, it) }

@@ -3,106 +3,140 @@ package app.olauncher.ui
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.SweepGradient
+import android.graphics.Path
 import android.util.AttributeSet
+import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
 import androidx.appcompat.widget.AppCompatTextView
 import app.olauncher.helper.isSystemAnimationsDisabled
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.min
+import kotlin.math.sin
 
 /**
- * Battery percentage that, while charging, gets a thin ring around it with a bright
- * point and fading tail circling endlessly. Not charging: just the number.
+ * Battery percentage inside a ring.
+ * - Not charging: a plain circle whose line gets thinner as the battery drains.
+ * - Charging: the circle turns wavy and the waves keep flowing around it.
  */
 class ChargingRingTextView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
 ) : AppCompatTextView(context, attrs) {
 
+    /** Battery level 0..100, sets the ring thickness */
+    var level: Int = 100
+        set(value) {
+            field = value.coerceIn(0, 100)
+            invalidate()
+        }
+
     var charging: Boolean = false
         set(value) {
             if (field == value) return
             field = value
-            updateAnimation()
-            invalidate()
+            animateAmplitude()
+            updateWaveAnimation()
         }
 
     private val density = resources.displayMetrics.density
-    private val stroke = 1.4f * density
-    private val bounds = RectF()
-    private var angle = 0f
-    private var animator: ValueAnimator? = null
+    private val minStroke = 0.6f * density
+    private val maxStroke = 2.6f * density
+    private val maxAmplitude = 1.3f * density
+    private val waves = 12
 
-    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    /** 0 = smooth circle, 1 = full waves */
+    private var amplitude = 0f
+    private var phase = 0f
+    private var waveAnimator: ValueAnimator? = null
+    private var amplitudeAnimator: ValueAnimator? = null
+    private val path = Path()
+
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = stroke
-    }
-    private val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = stroke
-        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
     }
 
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
-        val radius = min(w, h) / 2f - stroke
-        bounds.set(w / 2f - radius, h / 2f - radius, w / 2f + radius, h / 2f + radius)
-        val color = currentTextColor
-        // Tail fades in from transparent to the full text color at the head
-        arcPaint.shader = SweepGradient(
-            w / 2f, h / 2f,
-            intArrayOf(Color.TRANSPARENT, Color.TRANSPARENT, color),
-            floatArrayOf(0f, 0.55f, 1f)
-        )
-        trackPaint.color = (color and 0x00FFFFFF) or (0x26 shl 24) // ~15% white
-    }
+    private val animationsOff get() = context.isSystemAnimationsDisabled()
 
     override fun onDraw(canvas: Canvas) {
-        if (charging && bounds.width() > 0) {
-            canvas.drawOval(bounds, trackPaint)
-            if (context.isSystemAnimationsDisabled()) {
-                canvas.drawOval(bounds, arcPaint.apply { shader = null; color = currentTextColor })
+        val stroke = minStroke + (maxStroke - minStroke) * level / 100f
+        val cx = width / 2f
+        val cy = height / 2f
+        val radius = min(width, height) / 2f - maxStroke / 2f - maxAmplitude - 1f
+        if (radius > 0) {
+            paint.strokeWidth = stroke
+            paint.color = currentTextColor
+            val wave = maxAmplitude * amplitude
+            if (wave < 0.05f) {
+                canvas.drawCircle(cx, cy, radius, paint)
             } else {
-                canvas.save()
-                canvas.rotate(angle, bounds.centerX(), bounds.centerY())
-                // Arc ends at 360°, where the gradient is brightest
-                canvas.drawArc(bounds, 0f, 359.9f, false, arcPaint)
-                canvas.restore()
+                path.reset()
+                val steps = 180
+                for (i in 0..steps) {
+                    val t = (2 * PI * i / steps).toFloat()
+                    val r = radius + wave * sin(waves * t + phase)
+                    val x = cx + r * cos(t)
+                    val y = cy + r * sin(t)
+                    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                }
+                path.close()
+                canvas.drawPath(path, paint)
             }
         }
         super.onDraw(canvas)
     }
 
-    private fun updateAnimation() {
-        val run = charging && isAttachedToWindow && !context.isSystemAnimationsDisabled()
-        if (run && animator == null) {
-            animator = ValueAnimator.ofFloat(0f, 360f).apply {
-                duration = 1800
+    /** Waves grow in when charging starts and settle back into a circle when it stops */
+    private fun animateAmplitude() {
+        val target = if (charging) 1f else 0f
+        amplitudeAnimator?.cancel()
+        if (animationsOff || !isAttachedToWindow) {
+            amplitude = target
+            invalidate()
+            return
+        }
+        amplitudeAnimator = ValueAnimator.ofFloat(amplitude, target).apply {
+            duration = 450
+            interpolator = DecelerateInterpolator()
+            addUpdateListener {
+                amplitude = it.animatedValue as Float
+                invalidate()
+            }
+            start()
+        }
+    }
+
+    private fun updateWaveAnimation() {
+        val run = charging && isAttachedToWindow && !animationsOff
+        if (run && waveAnimator == null) {
+            waveAnimator = ValueAnimator.ofFloat(0f, (2 * PI).toFloat()).apply {
+                duration = 1400
                 repeatCount = ValueAnimator.INFINITE
                 interpolator = LinearInterpolator()
                 addUpdateListener {
-                    angle = it.animatedValue as Float
+                    phase = it.animatedValue as Float
                     invalidate()
                 }
                 start()
             }
         } else if (!run) {
-            animator?.cancel()
-            animator = null
+            waveAnimator?.cancel()
+            waveAnimator = null
         }
     }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        updateAnimation()
+        amplitude = if (charging) 1f else 0f
+        updateWaveAnimation()
     }
 
     override fun onDetachedFromWindow() {
-        animator?.cancel()
-        animator = null
+        waveAnimator?.cancel()
+        waveAnimator = null
+        amplitudeAnimator?.cancel()
         super.onDetachedFromWindow()
     }
 }
