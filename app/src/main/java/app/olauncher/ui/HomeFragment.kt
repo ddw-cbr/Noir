@@ -154,7 +154,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun populateIconApps() {
-        val count = prefs.iconAppsNum.coerceIn(0, Constants.MAX_ICON_APPS)
+        val count = if (prefs.iconColumnEnabled) prefs.iconAppsNum.coerceIn(0, Constants.MAX_ICON_APPS) else 0
         binding.iconAppsLayout.isVisible = count > 0
         iconAppViews.forEachIndexed { index, view ->
             val slot = Constants.ICON_SLOT_OFFSET + index + 1

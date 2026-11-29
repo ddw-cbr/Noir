@@ -118,7 +118,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         checkAdminPermission()
 
         binding.homeAppsNum.text = prefs.homeAppsNum.toString()
-        binding.iconAppsNum.text = prefs.iconAppsNum.toString()
+        populateIconColumn()
         populateProMessage()
         populateKeyboardText()
         populateScreenTimeOnOff()
@@ -148,7 +148,13 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             // R.id.homeButtonRecents -> toggleHomeButtonRecents()
             R.id.autoShowKeyboard -> toggleKeyboardText()
             R.id.homeAppsNum -> showHomeAppsNumMenu(view)
-            R.id.iconAppsNum -> view.showPopupMenu(
+            R.id.iconColumn -> {
+                prefs.iconColumnEnabled = !prefs.iconColumnEnabled
+                populateIconColumn()
+                viewModel.refreshHome(true)
+            }
+            R.id.iconAppsNum -> if (!prefs.iconColumnEnabled) requireContext().showToast(R.string.icon_column_off_hint)
+            else view.showPopupMenu(
                 configure = { menu -> for (n in 0..Constants.MAX_ICON_APPS) menu.add(Menu.NONE, n, n, n.toString()) }
             ) { item ->
                 prefs.iconAppsNum = item.itemId
@@ -219,6 +225,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         // binding.homeButtonRecents.setOnClickListener(this)
         binding.homeAppsNum.setOnClickListener(this)
         binding.iconAppsNum.setOnClickListener(this)
+        binding.iconColumn.setOnClickListener(this)
         binding.screenTimeOnOff.setOnClickListener(this)
         binding.alignment.setOnClickListener(this)
         binding.statusBar.setOnClickListener(this)
@@ -696,6 +703,12 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     // ---------- Widgets, folders, font, clock, weather ----------
+
+    private fun populateIconColumn() {
+        binding.iconColumn.text = getString(if (prefs.iconColumnEnabled) R.string.on else R.string.off)
+        binding.iconAppsNum.text = prefs.iconAppsNum.toString()
+        binding.iconAppsNum.alpha = if (prefs.iconColumnEnabled) 1f else 0.4f
+    }
 
     private fun populateExtras() {
         binding.widgetsCount.text = prefs.widgets.size.toString()

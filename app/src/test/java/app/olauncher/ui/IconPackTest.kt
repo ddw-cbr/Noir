@@ -98,6 +98,14 @@ class IconPackTest {
         val root = activity.window.decorView
         val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
         Canvas(bitmap).apply { drawColor(Color.BLACK); root.draw(this) }
+        // Turning the column off hides it but keeps its apps
+        prefs.iconColumnEnabled = false
+        val again = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        assertEquals(android.view.View.GONE, again.findViewById<LinearLayout>(R.id.iconAppsLayout).visibility)
+        assertEquals("Maps", prefs.getAppName(Constants.ICON_SLOT_OFFSET + 1))
+        assertEquals(4, prefs.iconAppsNum)
+
         File(dir, "home_icon_column_layout.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

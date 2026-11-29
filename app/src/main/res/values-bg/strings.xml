@@ -263,4 +263,6 @@
     <string name="drawer_alphabet">Букви до списъка</string>
     <string name="weather_attribution">Данни за времето: Open-Meteo.com (CC BY 4.0)</string>
     <string name="icon_apps">Приложения с иконки</string>
+    <string name="icon_column">Колона с иконки</string>
+    <string name="icon_column_off_hint">Първо включете колоната с иконки</string>
 </resources>

@@ -639,6 +639,11 @@ class Prefs(context: Context) {
         putString(gestureAppKey(gesture, "SHORTCUT_ID"), shortcutId)
     }
 
+    /** Hides the icon column without forgetting its apps */
+    var iconColumnEnabled: Boolean
+        get() = prefs.getBoolean("ICON_COLUMN_ENABLED", true)
+        set(value) = prefs.edit { putBoolean("ICON_COLUMN_ENABLED", value) }
+
     var iconAppsNum: Int
         get() = prefs.getInt("ICON_APPS_NUM", 0)
         set(value) = prefs.edit { putInt("ICON_APPS_NUM", value) }
