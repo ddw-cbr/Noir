@@ -173,7 +173,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
             R.id.dailyWallpaper -> removeWallpaper()
             R.id.appThemeText -> showAppThemeMenu(view, showSystem = true)
-            R.id.toggleLock -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            R.id.toggleLock -> if (Constants.USE_ACCESSIBILITY_LOCK) {
                 // Turning the service off needs no disclosure, turning it on does
                 if (isAccessServiceEnabled(requireContext()))
                     startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
@@ -378,19 +378,19 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     private fun checkAdminPermission() {
         val isAdmin: Boolean = deviceManager.isAdminActive(componentName)
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P)
+        if (!Constants.USE_ACCESSIBILITY_LOCK)
             prefs.lockModeOn = isAdmin
     }
 
     private fun openAccessibilityService() {
         // prefs.lockModeOn = true
         populateLockSettings()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+        if (Constants.USE_ACCESSIBILITY_LOCK)
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
     }
 
     private fun toggleLockMode() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        if (Constants.USE_ACCESSIBILITY_LOCK) {
             if (!prefs.lockModeOn && !isAccessServiceEnabled(requireContext())) {
                 showAccessibilityDialog()
                 return
@@ -647,7 +647,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun isLockReady(): Boolean = prefs.lockModeOn &&
-            (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || isAccessServiceEnabled(requireContext()))
+            (!Constants.USE_ACCESSIBILITY_LOCK || isAccessServiceEnabled(requireContext()))
 
     private fun gestureLabel(gesture: String): String = when (prefs.getGestureAction(gesture)) {
         Constants.GestureAction.APP -> prefs.getGestureAppName(gesture).ifBlank { getString(R.string.choose_app) }
@@ -702,7 +702,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     /** Turns on screen locking: accessibility service on Android 9+, device admin before that */
     private fun enableLock() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        if (Constants.USE_ACCESSIBILITY_LOCK) {
             if (!isAccessServiceEnabled(requireContext())) showAccessibilityDialog()
             else prefs.lockModeOn = true
         } else if (!deviceManager.isAdminActive(componentName)) {

@@ -637,7 +637,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 requireContext().showToast(getString(R.string.please_turn_on_double_tap_to_unlock))
             return
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        if (Constants.USE_ACCESSIBILITY_LOCK) {
             if (isAccessServiceEnabled(requireContext())) binding.lock.performClick()
             else {
                 requireContext().showToast(getString(R.string.please_turn_on_double_tap_to_unlock))

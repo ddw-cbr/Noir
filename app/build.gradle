@@ -52,6 +52,20 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
+    flavorDimensions = ["edition"]
+    productFlavors {
+        full {
+            dimension "edition"
+            buildConfigField "boolean", "LITE", "false"
+        }
+        // Without accessibility service and notification listener, so Play Protect doesn't block sideloading
+        lite {
+            dimension "edition"
+            versionNameSuffix " lite"
+            buildConfigField "boolean", "LITE", "true"
+        }
+    }
+
     buildFeatures {
         viewBinding = true
         buildConfig = true

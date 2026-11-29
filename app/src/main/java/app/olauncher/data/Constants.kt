@@ -2,6 +2,11 @@ package app.olauncher.data
 
 object Constants {
 
+    /** Screen lock through the accessibility service (Android 9+, full edition) instead of device admin */
+    val USE_ACCESSIBILITY_LOCK: Boolean
+        get() = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P && !app.olauncher.BuildConfig.LITE
+
+
     object Key {
         const val FLAG = "flag"
         const val RENAME = "rename"

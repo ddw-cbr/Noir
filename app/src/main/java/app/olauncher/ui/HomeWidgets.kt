@@ -65,7 +65,8 @@ class HomeWidgets(
         const val ALARM = "alarm"
         const val NOTE = "note"
         const val SYSTEM_PREFIX = "sys:"
-        val BUILT_IN = listOf(WEATHER, CALENDAR, MUSIC, ALARM, BATTERY, NOTE)
+        val BUILT_IN = if (app.olauncher.BuildConfig.LITE) listOf(WEATHER, CALENDAR, ALARM, BATTERY, NOTE)
+        else listOf(WEATHER, CALENDAR, MUSIC, ALARM, BATTERY, NOTE)
 
         fun systemWidgetId(id: String): Int? =
             if (id.startsWith(SYSTEM_PREFIX)) id.removePrefix(SYSTEM_PREFIX).toIntOrNull() else null
