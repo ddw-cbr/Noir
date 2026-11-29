@@ -274,7 +274,7 @@
     <string name="action_settings">Settings</string>
     <string name="action_none">Nothing</string>
     <string name="action_call_log">Recent calls</string>
-    <string name="battery_on_top">Battery on top</string>
+    <string name="battery_on_top">Battery</string>
     <string name="export_settings">Export settings</string>
     <string name="import_settings">Import settings</string>
     <string name="settings_exported">Settings saved</string>

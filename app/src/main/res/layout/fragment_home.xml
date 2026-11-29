@@ -94,7 +94,7 @@
             android:visibility="gone" />
     </LinearLayout>
 
-    <!-- Battery, small, top right corner -->
+    <!-- Battery, small, above the screen time (placed from code) -->
     <app.olauncher.ui.ChargingRingTextView
         android:id="@+id/topBattery"
         style="@style/TextDefault"

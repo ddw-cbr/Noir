@@ -137,9 +137,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private fun startTopBattery() {
         binding.topBattery.isVisible = prefs.batteryOnTop
         if (!prefs.batteryOnTop || batteryReceiver != null) return
-        // Top right corner: just under the status bar, or at the very top when it's hidden
-        (binding.topBattery.layoutParams as FrameLayout.LayoutParams).topMargin =
-            if (prefs.showStatusBar) 28.dpToPx() else 6.dpToPx()
+        positionBattery()
         FontManager.apply(binding.topBattery, prefs)
         batteryReceiver = object : android.content.BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
@@ -159,6 +157,20 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             requireContext(), batteryReceiver, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED),
             androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
         )
+    }
+
+    /** Just above the screen time, on the same side and lined up with its text */
+    private fun positionBattery() {
+        val side = if (prefs.homeAlignment == Gravity.END) Gravity.START else Gravity.END
+        val screenTimeTop = if (prefs.dateTimeVisibility == Constants.DateTime.DATE_ONLY) 45 else 72
+        val minTop = if (prefs.showStatusBar) 28 else 6
+        (binding.topBattery.layoutParams as FrameLayout.LayoutParams).apply {
+            gravity = Gravity.TOP or side
+            topMargin = (screenTimeTop + 10 - 30 - 6).coerceAtLeast(minTop).dpToPx()
+            marginStart = 20.dpToPx()
+            marginEnd = 20.dpToPx()
+        }
+        binding.topBattery.requestLayout()
     }
 
     private fun stopTopBattery() {
@@ -432,6 +444,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.dateTimeLayout.gravity = horizontalGravity
         homeAppViews.forEach { it.gravity = horizontalGravity }
         if (homeWidgets != null) setupWidgets()
+        if (_binding != null) positionBattery()
     }
 
     private fun populateDateTime() {
