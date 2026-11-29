@@ -15,6 +15,10 @@
     <uses-permission
         android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
+    <!--Calendar widget (optional, asked when the widget is tapped)-->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!--Weather for the current location (optional, asked only when chosen)-->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!--Used for Private Space support on Android 15+-->
     <uses-permission android:name="android.permission.ACCESS_HIDDEN_PROFILES" />
 
@@ -99,6 +103,17 @@
                 android:resource="@xml/accessibility_service_config" />
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+        </service>
+
+        <!-- Lets the music widget see what's playing. Notifications are ignored. -->
+        <service
+            android:name=".helper.MediaListenerService"
+            android:exported="true"
+            android:label="@string/widget_music"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
 

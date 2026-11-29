@@ -1,6 +1,25 @@
 package app.olauncher.ui
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.app.admin.DevicePolicyManager
+import android.location.Geocoder
+import android.location.LocationManager
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.lifecycleScope
+import app.olauncher.data.FolderStore
+import app.olauncher.helper.FontManager
+import app.olauncher.helper.OlDialog
+import app.olauncher.helper.WeatherRepository
+import app.olauncher.helper.dpToPx
+import app.olauncher.helper.showInputDialog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -42,7 +61,6 @@ import app.olauncher.helper.openUrl
 import app.olauncher.helper.rateApp
 import app.olauncher.helper.setPlainWallpaper
 import app.olauncher.helper.shareApp
-import app.olauncher.helper.OlDialog
 import app.olauncher.helper.showPopupMenu
 import app.olauncher.helper.showStatusBar
 import app.olauncher.helper.showToast
@@ -57,8 +75,14 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
-    private val showPentastic = System.currentTimeMillis() % 2 == 0L
     private var dialog: OlDialog? = null
+    private var citySearchJob: Job? = null
+    private var cityDialog: OlDialog? = null
+
+    private val locationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) useCurrentLocation()
+        else requireContext().showToast(R.string.location_permission_denied)
+    }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentSettingsBinding.inflate(inflater, container, false)
@@ -93,21 +117,17 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         populateDateTime()
         populateSwipeApps()
         populateActionHints()
+        populateExtras()
         initClickListeners()
         initObservers()
-
-        if (showPentastic)
-            binding.footer.text = getText(R.string.new_app_minimal_todo_lists)
     }
 
     override fun onClick(view: View) {
         when (view.id) {
             R.id.olauncherHiddenApps -> showHiddenApps()
-            R.id.moreFeatures -> viewModel.showDialog.postValue(Constants.Dialog.PRO_MESSAGE)
             R.id.screenTimeOnOff -> viewModel.showDialog.postValue(Constants.Dialog.DIGITAL_WELLBEING)
             R.id.appInfo -> openAppInfo(requireContext(), Process.myUserHandle(), BuildConfig.APPLICATION_ID)
             R.id.setLauncher -> viewModel.resetLauncherLiveData.call()
-            R.id.toggleLock -> toggleLockMode()
             // Home button for recents feature disabled
             // R.id.homeButtonRecents -> toggleHomeButtonRecents()
             R.id.autoShowKeyboard -> toggleKeyboardText()
@@ -120,29 +140,26 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.appThemeText -> showAppThemeMenu(view, showSystem = false)
             R.id.textSizeValue -> showTextSizeDialog()
             R.id.boldFont -> toggleBoldFont()
+            R.id.fontName -> findNavController().navigate(R.id.action_settingsFragment_to_fontPickerFragment)
+            R.id.clockSize -> showClockSizeMenu(view)
+            R.id.widgetsCount -> findNavController().navigate(R.id.action_settingsFragment_to_widgetsFragment)
+            R.id.foldersCount -> findNavController().navigate(R.id.action_settingsFragment_to_foldersFragment)
+            R.id.weatherCity -> showCityDialog()
+            R.id.weatherOnHome -> toggleWeatherOnHome()
+            R.id.weatherUnits -> toggleWeatherUnits()
 
-            R.id.swipeLeftApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_LEFT_APP)
-            R.id.swipeRightApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_RIGHT_APP)
+            R.id.swipeLeftApp -> showGestureMenu(view, Constants.Gesture.LEFT)
+            R.id.swipeRightApp -> showGestureMenu(view, Constants.Gesture.RIGHT)
+            R.id.swipeUpApp -> showGestureMenu(view, Constants.Gesture.UP)
+            R.id.swipeDownApp -> showGestureMenu(view, Constants.Gesture.DOWN)
+            R.id.toggleLock -> showGestureMenu(view, Constants.Gesture.DOUBLE_TAP)
 
             R.id.aboutOlauncher -> {
                 prefs.aboutClicked = true
                 requireContext().openUrl(Constants.URL_ABOUT_OLAUNCHER)
             }
 
-            R.id.share -> requireActivity().shareApp()
-            R.id.rate -> {
-                prefs.rateClicked = true
-                requireActivity().rateApp()
-            }
-
-            R.id.twitter -> requireContext().openUrl(Constants.URL_TWITTER_TANUJ)
             R.id.github -> requireContext().openUrl(Constants.URL_OLAUNCHER_GITHUB)
-            R.id.privacy -> requireContext().openUrl(Constants.URL_OLAUNCHER_PRIVACY)
-            R.id.footer -> {
-                requireContext().openUrl(
-                    if (showPentastic) Constants.URL_PENTASTIC else Constants.URL_NTS
-                )
-            }
         }
     }
 
@@ -156,8 +173,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
             R.id.dailyWallpaper -> removeWallpaper()
             R.id.appThemeText -> showAppThemeMenu(view, showSystem = true)
-            R.id.swipeLeftApp -> toggleSwipeLeft()
-            R.id.swipeRightApp -> toggleSwipeRight()
             R.id.toggleLock -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 // Turning the service off needs no disclosure, turning it on does
                 if (isAccessServiceEnabled(requireContext()))
@@ -174,7 +189,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.appInfo.setOnClickListener(this)
         binding.setLauncher.setOnClickListener(this)
         binding.aboutOlauncher.setOnClickListener(this)
-        binding.moreFeatures.setOnClickListener(this)
         binding.autoShowKeyboard.setOnClickListener(this)
         binding.toggleLock.setOnClickListener(this)
         // Home button for recents feature disabled
@@ -191,19 +205,20 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.appThemeText.setOnClickListener(this)
         binding.textSizeValue.setOnClickListener(this)
         binding.boldFont.setOnClickListener(this)
-
-        binding.share.setOnClickListener(this)
-        binding.rate.setOnClickListener(this)
-        binding.twitter.setOnClickListener(this)
+        binding.fontName.setOnClickListener(this)
+        binding.clockSize.setOnClickListener(this)
+        binding.widgetsCount.setOnClickListener(this)
+        binding.foldersCount.setOnClickListener(this)
+        binding.weatherCity.setOnClickListener(this)
+        binding.weatherOnHome.setOnClickListener(this)
+        binding.weatherUnits.setOnClickListener(this)
+        binding.swipeUpApp.setOnClickListener(this)
+        binding.swipeDownApp.setOnClickListener(this)
         binding.github.setOnClickListener(this)
-        binding.privacy.setOnClickListener(this)
-        binding.footer.setOnClickListener(this)
 
         binding.dailyWallpaper.setOnLongClickListener(this)
         binding.alignment.setOnLongClickListener(this)
         binding.appThemeText.setOnLongClickListener(this)
-        binding.swipeLeftApp.setOnLongClickListener(this)
-        binding.swipeRightApp.setOnLongClickListener(this)
         binding.toggleLock.setOnLongClickListener(this)
     }
 
@@ -231,7 +246,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     private fun showHomeAppsNumMenu(anchor: View) {
         anchor.showPopupMenu(
             configure = { menu ->
-                for (num in 0..8) menu.add(Menu.NONE, num, num, num.toString())
+                for (num in 0..Constants.MAX_HOME_APPS) menu.add(Menu.NONE, num, num, num.toString())
             }
         ) { item -> updateHomeAppsNum(item.itemId) }
     }
@@ -316,28 +331,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 }
             }
         )
-    }
-
-    private fun toggleSwipeLeft() {
-        prefs.swipeLeftEnabled = !prefs.swipeLeftEnabled
-        if (prefs.swipeLeftEnabled) {
-            binding.swipeLeftApp.setTextColor(requireContext().getColorFromAttr(R.attr.primaryColor))
-            requireContext().showToast(getString(R.string.swipe_left_app_enabled))
-        } else {
-            binding.swipeLeftApp.setTextColor(requireContext().getColorFromAttr(R.attr.primaryColorTrans50))
-            requireContext().showToast(getString(R.string.swipe_left_app_disabled))
-        }
-    }
-
-    private fun toggleSwipeRight() {
-        prefs.swipeRightEnabled = !prefs.swipeRightEnabled
-        if (prefs.swipeRightEnabled) {
-            binding.swipeRightApp.setTextColor(requireContext().getColorFromAttr(R.attr.primaryColor))
-            requireContext().showToast(getString(R.string.swipe_right_app_enabled))
-        } else {
-            binding.swipeRightApp.setTextColor(requireContext().getColorFromAttr(R.attr.primaryColorTrans50))
-            requireContext().showToast(getString(R.string.swipe_right_app_disabled))
-        }
     }
 
     private fun toggleStatusBar() {
@@ -643,27 +636,209 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     //     )
     // }
 
-    private fun populateLockSettings() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            binding.toggleLock.text = getString(
-                if (prefs.lockModeOn && isAccessServiceEnabled(requireContext())) R.string.on
-                else R.string.off
-            )
-        } else {
-            binding.toggleLock.text = getString(
-                if (prefs.lockModeOn) R.string.on
-                else R.string.off
-            )
+    private fun populateLockSettings() = populateSwipeApps()
+
+    private fun populateSwipeApps() {
+        binding.swipeLeftApp.text = gestureLabel(Constants.Gesture.LEFT)
+        binding.swipeRightApp.text = gestureLabel(Constants.Gesture.RIGHT)
+        binding.swipeUpApp.text = gestureLabel(Constants.Gesture.UP)
+        binding.swipeDownApp.text = gestureLabel(Constants.Gesture.DOWN)
+        binding.toggleLock.text = gestureLabel(Constants.Gesture.DOUBLE_TAP)
+    }
+
+    private fun isLockReady(): Boolean = prefs.lockModeOn &&
+            (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || isAccessServiceEnabled(requireContext()))
+
+    private fun gestureLabel(gesture: String): String = when (prefs.getGestureAction(gesture)) {
+        Constants.GestureAction.APP -> prefs.getGestureAppName(gesture).ifBlank { getString(R.string.choose_app) }
+        Constants.GestureAction.APP_DRAWER -> getString(R.string.action_app_drawer)
+        Constants.GestureAction.NOTIFICATIONS -> getString(R.string.action_notifications)
+        Constants.GestureAction.LOCK -> if (isLockReady()) getString(R.string.action_lock) else getString(R.string.off)
+        Constants.GestureAction.SEARCH -> getString(R.string.action_search)
+        Constants.GestureAction.SETTINGS -> getString(R.string.action_settings)
+        else -> getString(R.string.off)
+    }
+
+    private fun showGestureMenu(anchor: View, gesture: String) {
+        val actions = listOf(
+            Constants.GestureAction.APP to R.string.action_app,
+            Constants.GestureAction.APP_DRAWER to R.string.action_app_drawer,
+            Constants.GestureAction.NOTIFICATIONS to R.string.action_notifications,
+            Constants.GestureAction.LOCK to R.string.action_lock,
+            Constants.GestureAction.SEARCH to R.string.action_search,
+            Constants.GestureAction.SETTINGS to R.string.action_settings,
+            Constants.GestureAction.NONE to R.string.action_none,
+        )
+        anchor.showPopupMenu(
+            configure = { menu -> actions.forEachIndexed { i, (id, label) -> menu.add(Menu.NONE, id, i, label) } }
+        ) { item ->
+            when (item.itemId) {
+                Constants.GestureAction.APP -> {
+                    viewModel.getAppList(true)
+                    findNavController().navigate(
+                        R.id.action_settingsFragment_to_appListFragment,
+                        bundleOf(Constants.Key.FLAG to gestureFlag(gesture))
+                    )
+                }
+
+                Constants.GestureAction.LOCK -> {
+                    prefs.setGestureAction(gesture, Constants.GestureAction.LOCK)
+                    if (!isLockReady()) enableLock()
+                }
+
+                else -> prefs.setGestureAction(gesture, item.itemId)
+            }
+            populateSwipeApps()
         }
     }
 
-    private fun populateSwipeApps() {
-        binding.swipeLeftApp.text = prefs.appNameSwipeLeft
-        binding.swipeRightApp.text = prefs.appNameSwipeRight
-        if (!prefs.swipeLeftEnabled)
-            binding.swipeLeftApp.setTextColor(requireContext().getColorFromAttr(R.attr.primaryColorTrans50))
-        if (!prefs.swipeRightEnabled)
-            binding.swipeRightApp.setTextColor(requireContext().getColorFromAttr(R.attr.primaryColorTrans50))
+    private fun gestureFlag(gesture: String) = when (gesture) {
+        Constants.Gesture.LEFT -> Constants.FLAG_SET_SWIPE_LEFT_APP
+        Constants.Gesture.RIGHT -> Constants.FLAG_SET_SWIPE_RIGHT_APP
+        Constants.Gesture.UP -> Constants.FLAG_SET_SWIPE_UP_APP
+        Constants.Gesture.DOWN -> Constants.FLAG_SET_SWIPE_DOWN_APP
+        else -> Constants.FLAG_SET_DOUBLE_TAP_APP
+    }
+
+    /** Turns on screen locking: accessibility service on Android 9+, device admin before that */
+    private fun enableLock() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            if (!isAccessServiceEnabled(requireContext())) showAccessibilityDialog()
+            else prefs.lockModeOn = true
+        } else if (!deviceManager.isAdminActive(componentName)) {
+            val intent = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+            intent.putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, componentName)
+            intent.putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, getString(R.string.admin_permission_message))
+            requireActivity().startActivityForResult(intent, Constants.REQUEST_CODE_ENABLE_ADMIN)
+        } else prefs.lockModeOn = true
+    }
+
+    // ---------- Widgets, folders, font, clock, weather ----------
+
+    private fun populateExtras() {
+        binding.widgetsCount.text = prefs.widgets.size.toString()
+        binding.foldersCount.text = FolderStore(requireContext()).getAll().size.toString()
+        binding.fontName.text = FontManager.fontById(prefs.fontId).label
+        binding.clockSize.text = formatScale(prefs.clockSizeScale)
+        populateWeatherSettings()
+    }
+
+    private fun populateWeatherSettings() {
+        binding.weatherCity.text = when {
+            !prefs.hasWeatherLocation -> getString(R.string.not_set)
+            prefs.weatherCity.isNotBlank() -> prefs.weatherCity
+            else -> getString(R.string.current_location)
+        }
+        binding.weatherOnHome.text = getString(if (prefs.weatherOnHome) R.string.on else R.string.off)
+        binding.weatherUnits.text = if (prefs.weatherFahrenheit) "°F" else "°C"
+    }
+
+    private fun showClockSizeMenu(anchor: View) {
+        val sizes = listOf(0.6f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f)
+        anchor.showPopupMenu(
+            configure = { menu -> sizes.forEachIndexed { i, size -> menu.add(Menu.NONE, i, i, formatScale(size)) } }
+        ) { item ->
+            prefs.clockSizeScale = sizes[item.itemId]
+            binding.clockSize.text = formatScale(prefs.clockSizeScale)
+        }
+    }
+
+    private fun toggleWeatherOnHome() {
+        if (!prefs.hasWeatherLocation) {
+            showCityDialog(enableOnHome = true)
+            return
+        }
+        prefs.weatherOnHome = !prefs.weatherOnHome
+        populateWeatherSettings()
+        if (prefs.weatherOnHome) viewModel.refreshWeather()
+    }
+
+    private fun toggleWeatherUnits() {
+        prefs.weatherFahrenheit = !prefs.weatherFahrenheit
+        WeatherRepository.clearCache(requireContext())
+        populateWeatherSettings()
+        viewModel.refreshWeather()
+    }
+
+    private fun setWeatherLocation(name: String, latitude: Double, longitude: Double) {
+        prefs.weatherCity = name
+        prefs.weatherLatitude = latitude.toFloat()
+        prefs.weatherLongitude = longitude.toFloat()
+        WeatherRepository.clearCache(requireContext())
+        populateWeatherSettings()
+        viewModel.refreshWeather(force = true)
+    }
+
+    private fun showCityDialog(enableOnHome: Boolean = false) {
+        cityDialog?.dismiss()
+        cityDialog = requireContext().showInputDialog(
+            title = R.string.weather_location,
+            hint = R.string.city_hint,
+            action = R.string.close,
+            onTextChanged = { query, options, dialog -> searchCity(query, options, dialog, enableOnHome) },
+        ) {}
+        // Offer the current location before anything is typed
+        cityDialog?.findViewById<LinearLayout>(R.id.options)?.let { options ->
+            addOption(options, getString(R.string.use_current_location)) {
+                cityDialog?.dismiss()
+                if (enableOnHome) prefs.weatherOnHome = true
+                locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+            }
+        }
+    }
+
+    private fun addOption(options: LinearLayout, label: String, onClick: () -> Unit) {
+        options.addView(TextView(requireContext(), null, 0, R.style.TextSmall).apply {
+            text = label
+            setPadding(0, 10.dpToPx(), 0, 10.dpToPx())
+            FontManager.apply(this, prefs)
+            setOnClickListener { onClick() }
+        })
+    }
+
+    private fun searchCity(query: String, options: android.view.ViewGroup, dialog: OlDialog, enableOnHome: Boolean) {
+        citySearchJob?.cancel()
+        if (query.trim().length < 2) return
+        citySearchJob = viewLifecycleOwner.lifecycleScope.launch {
+            delay(400)
+            val places = WeatherRepository.searchPlaces(query.trim())
+            val list = options as? LinearLayout ?: return@launch
+            list.removeAllViews()
+            if (places.isEmpty()) {
+                addOption(list, getString(R.string.no_results)) {}
+                return@launch
+            }
+            places.forEach { place ->
+                val label = if (place.detail.isBlank()) place.name else "${place.name}, ${place.detail}"
+                addOption(list, label) {
+                    dialog.dismiss()
+                    if (enableOnHome) prefs.weatherOnHome = true
+                    setWeatherLocation(place.name, place.latitude, place.longitude)
+                }
+            }
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun useCurrentLocation() {
+        val manager = requireContext().getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val location = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER, LocationManager.GPS_PROVIDER)
+            .mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
+            .maxByOrNull { it.time }
+        if (location == null) {
+            requireContext().showToast(R.string.location_unavailable, Toast.LENGTH_LONG)
+            return
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            val city = withContext(Dispatchers.IO) {
+                runCatching {
+                    @Suppress("DEPRECATION")
+                    Geocoder(requireContext()).getFromLocation(location.latitude, location.longitude, 1)
+                        ?.firstOrNull()?.locality
+                }.getOrNull()
+            }
+            setWeatherLocation(city.orEmpty(), location.latitude, location.longitude)
+        }
     }
 
 //    private fun populateDigitalWellbeing() {
@@ -672,41 +847,21 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 //                && prefs.hideDigitalWellbeing.not()
 //    }
 
-    private fun showAppListIfEnabled(flag: Int) {
-        if ((flag == Constants.FLAG_SET_SWIPE_LEFT_APP) and !prefs.swipeLeftEnabled) {
-            requireContext().showToast(getString(R.string.long_press_to_enable))
-            return
-        }
-        if ((flag == Constants.FLAG_SET_SWIPE_RIGHT_APP) and !prefs.swipeRightEnabled) {
-            requireContext().showToast(getString(R.string.long_press_to_enable))
-            return
-        }
-        viewModel.getAppList(true)
-        findNavController().navigate(
-            R.id.action_settingsFragment_to_appListFragment,
-            bundleOf(Constants.Key.FLAG to flag)
-        )
-    }
-
     private fun populateActionHints() {
         if (prefs.aboutClicked.not())
             binding.aboutOlauncher.setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.ic_info, 0)
         if (viewModel.isOlauncherDefault.value != true) return
-        if (prefs.rateClicked.not() && prefs.toShowHintCounter > Constants.HINT_RATE_US && prefs.toShowHintCounter < Constants.HINT_RATE_US + 100)
-            binding.rate.setCompoundDrawablesWithIntrinsicBounds(0, android.R.drawable.arrow_down_float, 0, 0)
+
     }
 
-    private fun populateProMessage() {
-        if (prefs.proMessageShown.not() && prefs.userState == Constants.UserState.SHARE) {
-            prefs.proMessageShown = true
-            viewModel.showDialog.postValue(Constants.Dialog.PRO_MESSAGE)
-        }
-    }
+    private fun populateProMessage() {}
 
     override fun onDestroyView() {
         // Dismissing the text size dialog applies any pending scale via its dismiss listener
         dialog?.dismiss()
         dialog = null
+        cityDialog?.dismiss()
+        cityDialog = null
         applyTextSizeScale()
         super.onDestroyView()
         _binding = null

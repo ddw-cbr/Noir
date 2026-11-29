@@ -533,105 +533,42 @@ class Prefs(context: Context) {
         get() = prefs.getBoolean(IS_SHORTCUT_SWIPE_RIGHT, false)
         set(value) = prefs.edit { putBoolean(IS_SHORTCUT_SWIPE_RIGHT, value) }
 
-    fun getAppName(location: Int): String {
-        return when (location) {
-            1 -> prefs.getString(APP_NAME_1, "").toString()
-            2 -> prefs.getString(APP_NAME_2, "").toString()
-            3 -> prefs.getString(APP_NAME_3, "").toString()
-            4 -> prefs.getString(APP_NAME_4, "").toString()
-            5 -> prefs.getString(APP_NAME_5, "").toString()
-            6 -> prefs.getString(APP_NAME_6, "").toString()
-            7 -> prefs.getString(APP_NAME_7, "").toString()
-            8 -> prefs.getString(APP_NAME_8, "").toString()
-            else -> ""
-        }
+    // Home app slots, keyed as APP_NAME_<n> etc. Slots 1..8 match the original Olauncher keys.
+    fun getAppName(location: Int): String = prefs.getString("APP_NAME_$location", "").toString()
+    fun getAppPackage(location: Int): String = prefs.getString("APP_PACKAGE_$location", "").toString()
+    fun getAppActivityClassName(location: Int): String = prefs.getString("APP_ACTIVITY_CLASS_NAME_$location", "").toString()
+    fun getAppUser(location: Int): String = prefs.getString("APP_USER_$location", "").toString()
+    fun getShortcutId(location: Int): String = prefs.getString("SHORTCUT_ID_$location", "").toString()
+    fun getIsShortcut(location: Int): Boolean = prefs.getBoolean("IS_SHORTCUT_$location", false)
+
+    fun setAppName(location: Int, name: String) = prefs.edit { putString("APP_NAME_$location", name) }
+    fun setAppActivityClassName(location: Int, activityClassName: String?) =
+        prefs.edit { putString("APP_ACTIVITY_CLASS_NAME_$location", activityClassName) }
+
+    fun setHomeApp(
+        location: Int,
+        name: String,
+        packageName: String,
+        user: String,
+        activityClassName: String?,
+        isShortcut: Boolean,
+        shortcutId: String,
+    ) = prefs.edit {
+        putString("APP_NAME_$location", name)
+        putString("APP_PACKAGE_$location", packageName)
+        putString("APP_USER_$location", user)
+        putString("APP_ACTIVITY_CLASS_NAME_$location", activityClassName)
+        putBoolean("IS_SHORTCUT_$location", isShortcut)
+        putString("SHORTCUT_ID_$location", shortcutId)
     }
 
-    fun getAppPackage(location: Int): String {
-        return when (location) {
-            1 -> prefs.getString(APP_PACKAGE_1, "").toString()
-            2 -> prefs.getString(APP_PACKAGE_2, "").toString()
-            3 -> prefs.getString(APP_PACKAGE_3, "").toString()
-            4 -> prefs.getString(APP_PACKAGE_4, "").toString()
-            5 -> prefs.getString(APP_PACKAGE_5, "").toString()
-            6 -> prefs.getString(APP_PACKAGE_6, "").toString()
-            7 -> prefs.getString(APP_PACKAGE_7, "").toString()
-            8 -> prefs.getString(APP_PACKAGE_8, "").toString()
-            else -> ""
-        }
-    }
-
-    fun getAppActivityClassName(location: Int): String {
-        return when (location) {
-            1 -> prefs.getString(APP_ACTIVITY_CLASS_NAME_1, "").toString()
-            2 -> prefs.getString(APP_ACTIVITY_CLASS_NAME_2, "").toString()
-            3 -> prefs.getString(APP_ACTIVITY_CLASS_NAME_3, "").toString()
-            4 -> prefs.getString(APP_ACTIVITY_CLASS_NAME_4, "").toString()
-            5 -> prefs.getString(APP_ACTIVITY_CLASS_NAME_5, "").toString()
-            6 -> prefs.getString(APP_ACTIVITY_CLASS_NAME_6, "").toString()
-            7 -> prefs.getString(APP_ACTIVITY_CLASS_NAME_7, "").toString()
-            8 -> prefs.getString(APP_ACTIVITY_CLASS_NAME_8, "").toString()
-            else -> ""
-        }
-    }
-
-    fun getAppUser(location: Int): String {
-        return when (location) {
-            1 -> prefs.getString(APP_USER_1, "").toString()
-            2 -> prefs.getString(APP_USER_2, "").toString()
-            3 -> prefs.getString(APP_USER_3, "").toString()
-            4 -> prefs.getString(APP_USER_4, "").toString()
-            5 -> prefs.getString(APP_USER_5, "").toString()
-            6 -> prefs.getString(APP_USER_6, "").toString()
-            7 -> prefs.getString(APP_USER_7, "").toString()
-            8 -> prefs.getString(APP_USER_8, "").toString()
-            else -> ""
-        }
-    }
-
-    fun getShortcutId(location: Int): String {
-        return when (location) {
-            1 -> shortcutId1
-            2 -> shortcutId2
-            3 -> shortcutId3
-            4 -> shortcutId4
-            5 -> shortcutId5
-            6 -> shortcutId6
-            7 -> shortcutId7
-            8 -> shortcutId8
-            else -> ""
-        }
-    }
-
-    fun getIsShortcut(location: Int): Boolean {
-        return when (location) {
-            1 -> isShortcut1
-            2 -> isShortcut2
-            3 -> isShortcut3
-            4 -> isShortcut4
-            5 -> isShortcut5
-            6 -> isShortcut6
-            7 -> isShortcut7
-            8 -> isShortcut8
-            else -> false
-        }
-    }
-
-    fun setAppActivityClassName(location: Int, activityClassName: String) {
-        when (location) {
-            1 -> appActivityClassName1 = activityClassName
-            2 -> appActivityClassName2 = activityClassName
-            3 -> appActivityClassName3 = activityClassName
-            4 -> appActivityClassName4 = activityClassName
-            5 -> appActivityClassName5 = activityClassName
-            6 -> appActivityClassName6 = activityClassName
-            7 -> appActivityClassName7 = activityClassName
-            8 -> appActivityClassName8 = activityClassName
-        }
+    fun clearHomeApp(location: Int) = prefs.edit {
+        putString("APP_NAME_$location", "")
+        putString("APP_PACKAGE_$location", "")
     }
 
     fun updateAppActivityClassName(packageName: String, activityClassName: String) {
-        for (i in 1..8) {
+        for (i in 1..Constants.MAX_HOME_APPS) {
             if (getAppPackage(i) == packageName) setAppActivityClassName(i, activityClassName)
         }
         if (clockAppPackage == packageName) clockAppClassName = activityClassName
@@ -644,4 +581,148 @@ class Prefs(context: Context) {
     fun getAppRenameLabel(appPackage: String): String = prefs.getString(appPackage, "").toString()
 
     fun setAppRenameLabel(appPackage: String, renameLabel: String) = prefs.edit { putString(appPackage, renameLabel) }
+
+    // ---------- Gestures ----------
+    // Swipe left/right keep using the original Olauncher keys for their app.
+    private fun gestureAppKey(gesture: String, field: String): String = when (gesture) {
+        Constants.Gesture.LEFT -> when (field) {
+            "NAME" -> APP_NAME_SWIPE_LEFT; "PACKAGE" -> APP_PACKAGE_SWIPE_LEFT
+            "CLASS" -> APP_ACTIVITY_CLASS_NAME_SWIPE_LEFT; "USER" -> APP_USER_SWIPE_LEFT
+            "IS_SHORTCUT" -> IS_SHORTCUT_SWIPE_LEFT; else -> SHORTCUT_ID_SWIPE_LEFT
+        }
+
+        Constants.Gesture.RIGHT -> when (field) {
+            "NAME" -> APP_NAME_SWIPE_RIGHT; "PACKAGE" -> APP_PACKAGE_SWIPE_RIGHT
+            "CLASS" -> APP_ACTIVITY_CLASS_NAME_SWIPE_RIGHT; "USER" -> APP_USER_SWIPE_RIGHT
+            "IS_SHORTCUT" -> IS_SHORTCUT_SWIPE_RIGHT; else -> SHORTCUT_ID_SWIPE_RIGHT
+        }
+
+        else -> "GESTURE_APP_${field}_$gesture"
+    }
+
+    fun getGestureAction(gesture: String): Int {
+        val default = when (gesture) {
+            Constants.Gesture.LEFT -> if (swipeLeftEnabled) Constants.GestureAction.APP else Constants.GestureAction.NONE
+            Constants.Gesture.RIGHT -> if (swipeRightEnabled) Constants.GestureAction.APP else Constants.GestureAction.NONE
+            Constants.Gesture.UP -> Constants.GestureAction.APP_DRAWER
+            Constants.Gesture.DOWN -> Constants.GestureAction.NOTIFICATIONS
+            else -> Constants.GestureAction.LOCK
+        }
+        return prefs.getInt("GESTURE_ACTION_$gesture", default)
+    }
+
+    fun setGestureAction(gesture: String, action: Int) {
+        prefs.edit { putInt("GESTURE_ACTION_$gesture", action) }
+        if (gesture == Constants.Gesture.LEFT) swipeLeftEnabled = action != Constants.GestureAction.NONE
+        if (gesture == Constants.Gesture.RIGHT) swipeRightEnabled = action != Constants.GestureAction.NONE
+    }
+
+    fun getGestureAppName(gesture: String): String = prefs.getString(gestureAppKey(gesture, "NAME"), when (gesture) {
+        Constants.Gesture.LEFT -> "Camera"
+        Constants.Gesture.RIGHT -> "Phone"
+        else -> ""
+    }).toString()
+
+    fun getGestureAppPackage(gesture: String): String = prefs.getString(gestureAppKey(gesture, "PACKAGE"), "").toString()
+    fun getGestureAppClassName(gesture: String): String = prefs.getString(gestureAppKey(gesture, "CLASS"), "").toString()
+    fun getGestureAppUser(gesture: String): String = prefs.getString(gestureAppKey(gesture, "USER"), "").toString()
+    fun getGestureIsShortcut(gesture: String): Boolean = prefs.getBoolean(gestureAppKey(gesture, "IS_SHORTCUT"), false)
+    fun getGestureShortcutId(gesture: String): String = prefs.getString(gestureAppKey(gesture, "SHORTCUT_ID"), "").toString()
+
+    fun setGestureApp(
+        gesture: String,
+        name: String,
+        packageName: String,
+        user: String,
+        activityClassName: String?,
+        isShortcut: Boolean,
+        shortcutId: String,
+    ) = prefs.edit {
+        putString(gestureAppKey(gesture, "NAME"), name)
+        putString(gestureAppKey(gesture, "PACKAGE"), packageName)
+        putString(gestureAppKey(gesture, "USER"), user)
+        putString(gestureAppKey(gesture, "CLASS"), activityClassName)
+        putBoolean(gestureAppKey(gesture, "IS_SHORTCUT"), isShortcut)
+        putString(gestureAppKey(gesture, "SHORTCUT_ID"), shortcutId)
+    }
+
+    // ---------- Font ----------
+    var fontId: String
+        get() = prefs.getString("FONT_ID", "system").toString()
+        set(value) = prefs.edit { putString("FONT_ID", value) }
+
+    var clockSizeScale: Float
+        get() = prefs.getFloat("CLOCK_SIZE_SCALE", 1.0f)
+        set(value) = prefs.edit { putFloat("CLOCK_SIZE_SCALE", value) }
+
+    // ---------- Weather ----------
+    var weatherOnHome: Boolean
+        get() = prefs.getBoolean("WEATHER_ON_HOME", false)
+        set(value) = prefs.edit { putBoolean("WEATHER_ON_HOME", value) }
+
+    var weatherCity: String
+        get() = prefs.getString("WEATHER_CITY", "").toString()
+        set(value) = prefs.edit { putString("WEATHER_CITY", value) }
+
+    var weatherLatitude: Float
+        get() = prefs.getFloat("WEATHER_LAT", Float.NaN)
+        set(value) = prefs.edit { putFloat("WEATHER_LAT", value) }
+
+    var weatherLongitude: Float
+        get() = prefs.getFloat("WEATHER_LON", Float.NaN)
+        set(value) = prefs.edit { putFloat("WEATHER_LON", value) }
+
+    var weatherFahrenheit: Boolean
+        get() = prefs.getBoolean("WEATHER_FAHRENHEIT", false)
+        set(value) = prefs.edit { putBoolean("WEATHER_FAHRENHEIT", value) }
+
+    var weatherCache: String
+        get() = prefs.getString("WEATHER_CACHE", "").toString()
+        set(value) = prefs.edit { putString("WEATHER_CACHE", value) }
+
+    var weatherCacheTime: Long
+        get() = prefs.getLong("WEATHER_CACHE_TIME", 0L)
+        set(value) = prefs.edit { putLong("WEATHER_CACHE_TIME", value) }
+
+    var weatherAppPackage: String
+        get() = prefs.getString("WEATHER_APP_PACKAGE", "").toString()
+        set(value) = prefs.edit { putString("WEATHER_APP_PACKAGE", value) }
+
+    var weatherAppClassName: String
+        get() = prefs.getString("WEATHER_APP_CLASS_NAME", "").toString()
+        set(value) = prefs.edit { putString("WEATHER_APP_CLASS_NAME", value) }
+
+    var weatherAppUser: String
+        get() = prefs.getString("WEATHER_APP_USER", "").toString()
+        set(value) = prefs.edit { putString("WEATHER_APP_USER", value) }
+
+    val hasWeatherLocation: Boolean
+        get() = !weatherLatitude.isNaN() && !weatherLongitude.isNaN()
+
+    // ---------- Widgets ----------
+    /** Ordered widget ids, e.g. "weather,alarm,sys:12" */
+    var widgets: List<String>
+        get() = prefs.getString("WIDGETS", "").toString().split(",").filter { it.isNotBlank() }
+        set(value) = prefs.edit { putString("WIDGETS", value.joinToString(",")) }
+
+    var widgetPosition: Int
+        get() = prefs.getInt("WIDGET_POSITION", Constants.WidgetPosition.ABOVE_APPS)
+        set(value) = prefs.edit { putInt("WIDGET_POSITION", value) }
+
+    var noteText: String
+        get() = prefs.getString("NOTE_TEXT", "").toString()
+        set(value) = prefs.edit { putString("NOTE_TEXT", value) }
+
+    fun getSystemWidgetHeightDp(appWidgetId: Int, default: Int): Int = prefs.getInt("SYS_WIDGET_HEIGHT_$appWidgetId", default)
+    fun setSystemWidgetHeightDp(appWidgetId: Int, value: Int) = prefs.edit { putInt("SYS_WIDGET_HEIGHT_$appWidgetId", value) }
+    fun getSystemWidgetStyle(appWidgetId: Int): Int =
+        prefs.getInt("SYS_WIDGET_STYLE_$appWidgetId", Constants.SystemWidgetStyle.MONOCHROME)
+
+    fun setSystemWidgetStyle(appWidgetId: Int, value: Int) = prefs.edit { putInt("SYS_WIDGET_STYLE_$appWidgetId", value) }
+
+    // ---------- Folders ----------
+    /** JSON array of folders, see FolderStore */
+    var foldersJson: String
+        get() = prefs.getString("FOLDERS_JSON", "[]").toString()
+        set(value) = prefs.edit { putString("FOLDERS_JSON", value) }
 }

@@ -22,6 +22,8 @@ import app.olauncher.MainViewModel
 import app.olauncher.R
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
+import app.olauncher.data.FolderStore
+import app.olauncher.helper.FontManager
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.FragmentAppDrawerBinding
 import app.olauncher.helper.deletePinnedShortcut
@@ -45,6 +47,7 @@ class AppDrawerFragment : BaseFragment() {
     private var cachedIsCjkKeyboard: Boolean? = null
 
     private var flag = Constants.FLAG_LAUNCH_APP
+    private var folderId: String? = null
     private var canRename = false
     private var currentAppList: List<AppModel>? = null
     private var currentPrivateSpaceApps: List<AppModel>? = null
@@ -70,6 +73,7 @@ class AppDrawerFragment : BaseFragment() {
         arguments?.let {
             flag = it.getInt(Constants.Key.FLAG, Constants.FLAG_LAUNCH_APP)
             canRename = it.getBoolean(Constants.Key.RENAME, false)
+            folderId = it.getString(Constants.Key.FOLDER_ID)
         }
 
         initViews()
@@ -82,11 +86,12 @@ class AppDrawerFragment : BaseFragment() {
     private fun initViews() {
         if (flag == Constants.FLAG_HIDDEN_APPS)
             binding.search.queryHint = getString(R.string.hidden_apps)
-        else if (flag in Constants.FLAG_SET_HOME_APP_1..Constants.FLAG_SET_CALENDAR_APP)
-            binding.search.queryHint = "Please select an app"
+        else if (flag != Constants.FLAG_LAUNCH_APP)
+            binding.search.queryHint = getString(R.string.please_select_an_app)
         try {
             searchTextView = binding.search.findViewById(R.id.search_src_text)
             searchTextView?.gravity = prefs.appLabelAlignment
+            searchTextView?.let { FontManager.apply(it, prefs) }
         } catch (e: Exception) {
             e.printStackTrace()
         }
@@ -151,13 +156,18 @@ class AppDrawerFragment : BaseFragment() {
             flag,
             prefs.appLabelAlignment,
             appClickListener = { appModel ->
-                viewModel.selectedApp(appModel, flag)
+                viewModel.selectedApp(appModel, flag, folderId)
                 if (flag == Constants.FLAG_LAUNCH_APP || flag == Constants.FLAG_HIDDEN_APPS)
                     findNavController().popBackStack(R.id.mainFragment, false)
                 else
                     closeDrawer()
             },
             appInfoListener = {
+                if (FolderStore.isFolder(it.appPackage)) {
+                    findNavController().popBackStack(R.id.mainFragment, false)
+                    viewModel.openFolder.postValue(FolderStore.folderId(it.appPackage))
+                    return@AppDrawerAdapter
+                }
                 openAppInfo(
                     requireContext(),
                     it.user,
@@ -166,6 +176,13 @@ class AppDrawerFragment : BaseFragment() {
                 findNavController().popBackStack(R.id.mainFragment, false)
             },
             appDeleteListener = { appModel ->
+                if (FolderStore.isFolder(appModel.appPackage)) {
+                    FolderStore(requireContext()).delete(FolderStore.folderId(appModel.appPackage))
+                    requireContext().showToast(getString(R.string.folder_deleted))
+                    viewModel.getAppList()
+                    viewModel.refreshHome(false)
+                    return@AppDrawerAdapter
+                }
                 when (appModel) {
                     is AppModel.PrivateSpaceHeader -> {}
                     is AppModel.PinnedShortcut ->
@@ -219,6 +236,11 @@ class AppDrawerFragment : BaseFragment() {
                 viewModel.getHiddenApps()
             },
             appRenameListener = { appModel, renameLabel ->
+                if (FolderStore.isFolder(appModel.appPackage)) {
+                    FolderStore(requireContext()).rename(FolderStore.folderId(appModel.appPackage), renameLabel)
+                    viewModel.getAppList()
+                    return@AppDrawerAdapter
+                }
                 val identifier = when (appModel) {
                     is AppModel.PinnedShortcut -> appModel.identity
                     is AppModel.App -> appModel.appPackage
@@ -294,7 +316,13 @@ class AppDrawerFragment : BaseFragment() {
 
     private fun updateCombinedAppList() {
         val apps = currentAppList ?: return
-        val combined = apps.toMutableList()
+        // Folders can't go inside folders or stand in for the clock, calendar, screen time or weather app
+        val foldersAllowed = flag == Constants.FLAG_LAUNCH_APP || Constants.homeAppPosition(flag) > 0 ||
+                flag in listOf(
+                    Constants.FLAG_SET_SWIPE_LEFT_APP, Constants.FLAG_SET_SWIPE_RIGHT_APP,
+                    Constants.FLAG_SET_SWIPE_UP_APP, Constants.FLAG_SET_SWIPE_DOWN_APP, Constants.FLAG_SET_DOUBLE_TAP_APP
+                )
+        val combined = apps.filter { foldersAllowed || !FolderStore.isFolder(it.appPackage) }.toMutableList()
 
         if (flag == Constants.FLAG_LAUNCH_APP && currentPrivateSpaceAvailable) {
             combined.add(AppModel.PrivateSpaceHeader(isLocked = currentPrivateSpaceLocked))
@@ -316,16 +344,8 @@ class AppDrawerFragment : BaseFragment() {
                 return@setOnClickListener
             }
 
-            when (flag) {
-                Constants.FLAG_SET_HOME_APP_1 -> prefs.appName1 = name
-                Constants.FLAG_SET_HOME_APP_2 -> prefs.appName2 = name
-                Constants.FLAG_SET_HOME_APP_3 -> prefs.appName3 = name
-                Constants.FLAG_SET_HOME_APP_4 -> prefs.appName4 = name
-                Constants.FLAG_SET_HOME_APP_5 -> prefs.appName5 = name
-                Constants.FLAG_SET_HOME_APP_6 -> prefs.appName6 = name
-                Constants.FLAG_SET_HOME_APP_7 -> prefs.appName7 = name
-                Constants.FLAG_SET_HOME_APP_8 -> prefs.appName8 = name
-            }
+            val position = Constants.homeAppPosition(flag)
+            if (position > 0) prefs.setAppName(position, name)
             closeDrawer()
         }
     }

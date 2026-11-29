@@ -2,6 +2,11 @@ package app.olauncher
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
+import androidx.core.os.bundleOf
+import app.olauncher.ui.HomeWidgets
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -60,6 +65,9 @@ class MainActivity : AppCompatActivity() {
     private var profileReceiver: BroadcastReceiver? = null
     private var launcherAppsCallback: LauncherApps.Callback? = null
     private var messageDialog: OlDialog? = null
+    private var pendingWidgetId = -1
+
+    val appWidgetHost: AppWidgetHost by lazy { AppWidgetHost(applicationContext, Constants.APP_WIDGET_HOST_ID) }
 
 //    override fun onBackPressed() {
 //        if (navController.currentDestination?.id != R.id.mainFragment)
@@ -127,6 +135,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        runCatching { appWidgetHost.startListening() }
         restartLauncherOrCheckTheme()
     }
 
@@ -167,6 +176,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        runCatching { appWidgetHost.stopListening() }
         isResumed = false
         backToHomeScreen()
         super.onStop()
@@ -208,6 +218,13 @@ class MainActivity : AppCompatActivity() {
         }
         viewModel.checkForMessages.observe(this) {
             checkForMessages()
+        }
+        viewModel.openFolder.observe(this) { folderId ->
+            try {
+                navController.navigate(R.id.folderFragment, bundleOf(Constants.Key.FOLDER_ID to folderId))
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
         viewModel.showDialog.observe(this) {
             when (it) {
@@ -267,11 +284,7 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
 
-                Constants.Dialog.PRO_MESSAGE -> {
-                    showMessage(R.string.hey, R.string.pro_message, R.string.olauncher_pro) {
-                        openUrl(Constants.URL_OLAUNCHER_PRO)
-                    }
-                }
+                Constants.Dialog.PRO_MESSAGE -> {}
             }
         }
     }
@@ -310,28 +323,7 @@ class MainActivity : AppCompatActivity() {
                     viewModel.showDialog.postValue(Constants.Dialog.WALLPAPER)
             }
 
-            Constants.UserState.REVIEW -> {
-                if (prefs.rateClicked)
-                    prefs.userState = Constants.UserState.SHARE
-                else if (isOlauncherDefault(this) && prefs.firstOpenTime.hasBeenHours(1))
-                    viewModel.showDialog.postValue(Constants.Dialog.REVIEW)
-            }
-
-            Constants.UserState.RATE -> {
-                if (prefs.rateClicked)
-                    prefs.userState = Constants.UserState.SHARE
-                else if (isOlauncherDefault(this)
-                    && prefs.firstOpenTime.isDaySince() >= 7
-                    && calendar.get(Calendar.HOUR_OF_DAY) >= 16
-                ) viewModel.showDialog.postValue(Constants.Dialog.RATE)
-            }
-
-            Constants.UserState.SHARE -> {
-                if (isOlauncherDefault(this) && prefs.firstOpenTime.hasBeenDays(14)
-                    && prefs.shareShownTime.isDaySince() >= 70
-                    && calendar.get(Calendar.HOUR_OF_DAY) >= 16
-                ) viewModel.showDialog.postValue(Constants.Dialog.SHARE)
-            }
+            else -> {}
         }
     }
 
@@ -400,10 +392,81 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    // ---------- Android widgets ----------
+
+    fun addSystemWidget(info: AppWidgetProviderInfo) {
+        val id = try {
+            appWidgetHost.allocateAppWidgetId()
+        } catch (e: Exception) {
+            showToast(getString(R.string.widget_add_failed))
+            return
+        }
+        pendingWidgetId = id
+        val manager = AppWidgetManager.getInstance(this)
+        val bound = try {
+            manager.bindAppWidgetIdIfAllowed(id, info.profile, info.provider, null)
+        } catch (e: Exception) {
+            false
+        }
+        if (bound) configureWidget(id)
+        else try {
+            val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).apply {
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider)
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, info.profile)
+            }
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, Constants.REQUEST_CODE_BIND_WIDGET)
+        } catch (e: Exception) {
+            cancelWidget(id)
+        }
+    }
+
+    private fun configureWidget(id: Int) {
+        val info = AppWidgetManager.getInstance(this).getAppWidgetInfo(id)
+        val optional = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+                (info?.widgetFeatures ?: 0) and AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL != 0
+        if (info?.configure != null && !optional) {
+            try {
+                appWidgetHost.startAppWidgetConfigureActivityForResult(this, id, 0, Constants.REQUEST_CODE_CONFIGURE_WIDGET, null)
+                return
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+        finishAddingWidget(id)
+    }
+
+    private fun finishAddingWidget(id: Int) {
+        pendingWidgetId = -1
+        prefs.widgets = prefs.widgets + "${HomeWidgets.SYSTEM_PREFIX}$id"
+        viewModel.refreshWidgets()
+        showToast(getString(R.string.widget_added))
+        if (navController.currentDestination?.id == R.id.widgetPickerFragment)
+            navController.popBackStack()
+    }
+
+    private fun cancelWidget(id: Int) {
+        pendingWidgetId = -1
+        runCatching { appWidgetHost.deleteAppWidgetId(id) }
+        showToast(getString(R.string.widget_add_failed))
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        val widgetId = data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId) ?: pendingWidgetId
         when (requestCode) {
+            Constants.REQUEST_CODE_BIND_WIDGET -> {
+                if (widgetId == -1) return
+                if (resultCode == Activity.RESULT_OK) configureWidget(widgetId) else cancelWidget(widgetId)
+            }
+
+            Constants.REQUEST_CODE_CONFIGURE_WIDGET -> {
+                if (widgetId == -1) return
+                if (resultCode == Activity.RESULT_OK) finishAddingWidget(widgetId) else cancelWidget(widgetId)
+            }
+
             Constants.REQUEST_CODE_ENABLE_ADMIN -> {
                 if (resultCode == Activity.RESULT_OK)
                     prefs.lockModeOn = true

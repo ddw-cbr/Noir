@@ -235,8 +235,10 @@ class AppDrawerAdapter(
             appTitle.visibility = View.VISIBLE
 
             // Show indicators in title based on app type and state
+            val isFolder = app.olauncher.data.FolderStore.isFolder(appModel.appPackage)
             appTitle.text = buildString {
                 append(appModel.appLabel)
+                if (isFolder) append(" ›")
                 if (appModel.isNew) append(" ✦")
             }
             appTitle.gravity = appLabelGravity
@@ -246,13 +248,14 @@ class AppDrawerAdapter(
 
             appTitle.setOnLongClickListener {
                 if (appModel.appPackage.isNotEmpty()) {
+                    val isFolderItem = app.olauncher.data.FolderStore.isFolder(appModel.appPackage)
                     appDelete.alpha = when (
-                        appModel is AppModel.PinnedShortcut || !root.context.isSystemApp(appModel.appPackage, appModel.user)
+                        isFolderItem || appModel is AppModel.PinnedShortcut || !root.context.isSystemApp(appModel.appPackage, appModel.user)
                     ) {
                         true -> 1.0f
                         false -> 0.5f
                     }
-                    appDelete.text = if (appModel is AppModel.PinnedShortcut)
+                    appDelete.text = if (appModel is AppModel.PinnedShortcut || isFolderItem)
                         root.context.getString(R.string.remove)
                     else
                         root.context.getString(R.string.delete)
@@ -276,6 +279,7 @@ class AppDrawerAdapter(
             appRename.setOnClickListener {
                 if (appModel.appPackage.isNotEmpty()) {
                     etAppRename.hint = getAppName(etAppRename.context, appModel.appPackage, appModel.user)
+                        .ifBlank { appModel.appLabel }
                     etAppRename.setText(appModel.appLabel)
                     etAppRename.setSelectAllOnFocus(true)
                     renameLayout.visibility = View.VISIBLE

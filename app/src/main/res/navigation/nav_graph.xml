@@ -24,6 +24,13 @@
             app:exitAnim="@anim/fade_exit"
             app:popEnterAnim="@anim/fade_enter"
             app:popExitAnim="@anim/fade_exit" />
+        <action
+            android:id="@+id/action_mainFragment_to_widgetsFragment"
+            app:destination="@id/widgetsFragment"
+            app:enterAnim="@anim/fade_enter"
+            app:exitAnim="@anim/fade_exit"
+            app:popEnterAnim="@anim/fade_enter"
+            app:popExitAnim="@anim/fade_exit" />
     </fragment>
 
     <fragment
@@ -47,6 +54,27 @@
         android:label="SettingsFragment"
         android:layout="@layout/fragment_settings">
         <action
+            android:id="@+id/action_settingsFragment_to_foldersFragment"
+            app:destination="@id/foldersFragment"
+            app:enterAnim="@anim/fade_enter"
+            app:exitAnim="@anim/fade_exit"
+            app:popEnterAnim="@anim/fade_enter"
+            app:popExitAnim="@anim/fade_exit" />
+        <action
+            android:id="@+id/action_settingsFragment_to_widgetsFragment"
+            app:destination="@id/widgetsFragment"
+            app:enterAnim="@anim/fade_enter"
+            app:exitAnim="@anim/fade_exit"
+            app:popEnterAnim="@anim/fade_enter"
+            app:popExitAnim="@anim/fade_exit" />
+        <action
+            android:id="@+id/action_settingsFragment_to_fontPickerFragment"
+            app:destination="@id/fontPickerFragment"
+            app:enterAnim="@anim/fade_enter"
+            app:exitAnim="@anim/fade_exit"
+            app:popEnterAnim="@anim/fade_enter"
+            app:popExitAnim="@anim/fade_exit" />
+        <action
             android:id="@+id/action_settingsFragment_to_appListFragment"
             app:destination="@id/appListFragment"
             app:enterAnim="@anim/fade_enter"
@@ -54,5 +82,61 @@
             app:popEnterAnim="@anim/fade_enter"
             app:popExitAnim="@anim/fade_exit" />
     </fragment>
+
+    <fragment
+        android:id="@+id/folderFragment"
+        android:name="app.olauncher.ui.FolderFragment"
+        android:label="FolderFragment">
+        <action
+            android:id="@+id/action_folderFragment_to_appListFragment"
+            app:destination="@id/appListFragment"
+            app:enterAnim="@anim/fade_enter"
+            app:exitAnim="@anim/fade_exit"
+            app:popEnterAnim="@anim/fade_enter"
+            app:popExitAnim="@anim/fade_exit" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/foldersFragment"
+        android:name="app.olauncher.ui.FoldersFragment"
+        android:label="FoldersFragment">
+        <action
+            android:id="@+id/action_foldersFragment_to_folderFragment"
+            app:destination="@id/folderFragment"
+            app:enterAnim="@anim/fade_enter"
+            app:exitAnim="@anim/fade_exit"
+            app:popEnterAnim="@anim/fade_enter"
+            app:popExitAnim="@anim/fade_exit" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/widgetsFragment"
+        android:name="app.olauncher.ui.WidgetsFragment"
+        android:label="WidgetsFragment">
+        <action
+            android:id="@+id/action_widgetsFragment_to_widgetPickerFragment"
+            app:destination="@id/widgetPickerFragment"
+            app:enterAnim="@anim/fade_enter"
+            app:exitAnim="@anim/fade_exit"
+            app:popEnterAnim="@anim/fade_enter"
+            app:popExitAnim="@anim/fade_exit" />
+        <action
+            android:id="@+id/action_widgetsFragment_to_settingsFragment"
+            app:destination="@id/settingsFragment"
+            app:enterAnim="@anim/fade_enter"
+            app:exitAnim="@anim/fade_exit"
+            app:popEnterAnim="@anim/fade_enter"
+            app:popExitAnim="@anim/fade_exit" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/widgetPickerFragment"
+        android:name="app.olauncher.ui.WidgetPickerFragment"
+        android:label="WidgetPickerFragment" />
+
+    <fragment
+        android:id="@+id/fontPickerFragment"
+        android:name="app.olauncher.ui.FontPickerFragment"
+        android:label="FontPickerFragment" />
 
 </navigation>

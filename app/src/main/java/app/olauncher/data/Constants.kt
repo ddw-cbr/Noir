@@ -5,6 +5,7 @@ object Constants {
     object Key {
         const val FLAG = "flag"
         const val RENAME = "rename"
+        const val FOLDER_ID = "folder_id"
     }
 
     object Dialog {
@@ -63,20 +64,58 @@ object Constants {
     const val FLAG_LAUNCH_APP = 100
     const val FLAG_HIDDEN_APPS = 101
 
-    const val FLAG_SET_HOME_APP_1 = 1
-    const val FLAG_SET_HOME_APP_2 = 2
-    const val FLAG_SET_HOME_APP_3 = 3
-    const val FLAG_SET_HOME_APP_4 = 4
-    const val FLAG_SET_HOME_APP_5 = 5
-    const val FLAG_SET_HOME_APP_6 = 6
-    const val FLAG_SET_HOME_APP_7 = 7
-    const val FLAG_SET_HOME_APP_8 = 8
+    // Home app slots use flags 201..(200 + MAX_HOME_APPS)
+    const val MAX_HOME_APPS = 15
+    private const val FLAG_SET_HOME_APP_BASE = 200
+    fun homeAppFlag(position: Int) = FLAG_SET_HOME_APP_BASE + position
+    fun homeAppPosition(flag: Int) =
+        if (flag in (FLAG_SET_HOME_APP_BASE + 1)..(FLAG_SET_HOME_APP_BASE + MAX_HOME_APPS)) flag - FLAG_SET_HOME_APP_BASE else -1
 
     const val FLAG_SET_SWIPE_LEFT_APP = 11
     const val FLAG_SET_SWIPE_RIGHT_APP = 12
     const val FLAG_SET_CLOCK_APP = 13
     const val FLAG_SET_CALENDAR_APP = 14
     const val FLAG_SET_SCREEN_TIME_APP = 15
+    const val FLAG_SET_SWIPE_UP_APP = 16
+    const val FLAG_SET_SWIPE_DOWN_APP = 17
+    const val FLAG_SET_DOUBLE_TAP_APP = 18
+    const val FLAG_ADD_TO_FOLDER = 19
+    const val FLAG_SET_WEATHER_APP = 20
+
+    const val REQUEST_CODE_BIND_WIDGET = 701
+    const val REQUEST_CODE_CONFIGURE_WIDGET = 702
+
+    const val FOLDER_PACKAGE_PREFIX = "noir.folder:"
+    const val APP_WIDGET_HOST_ID = 7301
+
+    object Gesture {
+        const val LEFT = "LEFT"
+        const val RIGHT = "RIGHT"
+        const val UP = "UP"
+        const val DOWN = "DOWN"
+        const val DOUBLE_TAP = "DOUBLE_TAP"
+    }
+
+    object GestureAction {
+        const val NONE = 0
+        const val APP = 1
+        const val APP_DRAWER = 2
+        const val NOTIFICATIONS = 3
+        const val LOCK = 4
+        const val SETTINGS = 5
+        const val SEARCH = 6
+    }
+
+    object WidgetPosition {
+        const val ABOVE_APPS = 0
+        const val BELOW_APPS = 1
+    }
+
+    object SystemWidgetStyle {
+        const val ORIGINAL = 0
+        const val MONOCHROME = 1
+        const val MONOCHROME_INVERTED = 2
+    }
 
     const val REQUEST_CODE_ENABLE_ADMIN = 666
     const val REQUEST_CODE_LAUNCHER_SELECTOR = 678

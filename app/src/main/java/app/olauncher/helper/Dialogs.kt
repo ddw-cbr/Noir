@@ -118,3 +118,84 @@ fun Context.showMessageDialog(
     dialog.showRespectingStatusBar()
     return dialog
 }
+
+/**
+ * Dialog with a single text field. [onTextChanged] can fill [options] (e.g. search results);
+ * the returned dialog is already shown.
+ */
+fun Context.showInputDialog(
+    @StringRes title: Int,
+    @StringRes hint: Int,
+    initial: String = "",
+    @StringRes action: Int = app.olauncher.R.string.save,
+    multiLine: Boolean = false,
+    onTextChanged: ((String, ViewGroup, OlDialog) -> Unit)? = null,
+    onAction: (String) -> Unit,
+): OlDialog {
+    var input: android.widget.EditText? = null
+    lateinit var dialog: OlDialog
+    dialog = createDialog(
+        title = title,
+        action = action,
+        onAction = { onAction(input?.text?.toString()?.trim().orEmpty()) },
+    ) { container ->
+        val binding = app.olauncher.databinding.DialogInputBinding.inflate(LayoutInflater.from(container.context), container, false)
+        input = binding.input
+        binding.input.setHint(hint)
+        binding.input.setText(initial)
+        binding.input.setSelection(initial.length)
+        if (!multiLine) {
+            binding.input.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            binding.input.maxLines = 1
+            binding.input.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+            binding.input.setOnEditorActionListener { _, _, _ ->
+                onAction(binding.input.text.toString().trim())
+                dialog.dismiss()
+                true
+            }
+        }
+        FontManager.apply(binding.input)
+        if (onTextChanged != null) {
+            binding.input.addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                override fun afterTextChanged(s: android.text.Editable?) {
+                    onTextChanged(s.toString(), binding.options, dialog)
+                }
+            })
+        }
+        binding.root
+    }
+    dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+    dialog.showRespectingStatusBar()
+    input?.requestFocus()
+    return dialog
+}
+
+/** A simple list of choices in the app's dialog style. */
+fun Context.showChoiceDialog(
+    @StringRes title: Int,
+    choices: List<String>,
+    onChoice: (Int) -> Unit,
+): OlDialog {
+    lateinit var dialog: OlDialog
+    dialog = createDialog(title = title, action = app.olauncher.R.string.close) { container ->
+        android.widget.LinearLayout(container.context).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(0, 12.dpToPx(), 0, 0)
+            choices.forEachIndexed { index, choice ->
+                addView(android.widget.TextView(context, null, 0, app.olauncher.R.style.TextSmall).apply {
+                    text = choice
+                    setPadding(0, 12.dpToPx(), 8.dpToPx(), 12.dpToPx())
+                    FontManager.apply(this)
+                    setOnClickListener {
+                        dialog.dismiss()
+                        onChoice(index)
+                    }
+                })
+            }
+        }
+    }
+    dialog.showRespectingStatusBar()
+    return dialog
+}

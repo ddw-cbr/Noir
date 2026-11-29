@@ -19,3 +19,5 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+# Referenced by name from the theme (viewInflaterClass)
+-keep class app.olauncher.helper.FontViewInflater { public <init>(); }

@@ -45,6 +45,9 @@
 
         <item name="mainFontFamily">sans-serif-light</item>
 
+        <!-- Applies the selected font to all text -->
+        <item name="viewInflaterClass">app.olauncher.helper.FontViewInflater</item>
+
         <!-- Popup menus and dialogs used by settings -->
         <item name="popupMenuStyle">@style/OlPopupMenu</item>
         <item name="textAppearanceLargePopupMenu">@style/OlPopupMenuText</item>

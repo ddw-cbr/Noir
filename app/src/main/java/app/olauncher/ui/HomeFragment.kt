@@ -16,6 +16,11 @@ import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
+import android.Manifest
+import android.provider.Settings
+import android.util.TypedValue
+import android.widget.LinearLayout
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.bundleOf
@@ -24,7 +29,14 @@ import androidx.core.view.setPadding
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
+import app.olauncher.MainActivity
 import app.olauncher.MainViewModel
+import app.olauncher.data.FolderStore
+import app.olauncher.helper.FontManager
+import app.olauncher.helper.WeatherRepository
+import app.olauncher.helper.isAccessServiceEnabled
+import app.olauncher.helper.openSearch
+import app.olauncher.helper.showInputDialog
 import app.olauncher.R
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
@@ -57,6 +69,13 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private var _binding: FragmentHomeBinding? = null
     private val binding get() = _binding!!
 
+    private val homeAppViews = mutableListOf<TextView>()
+    private var homeWidgets: HomeWidgets? = null
+
+    private val calendarPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        homeWidgets?.refresh()
+    }
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentHomeBinding.inflate(inflater, container, false)
         return binding.root
@@ -71,10 +90,13 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
         deviceManager = context?.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
 
+        createHomeAppViews()
         initObservers()
         setHomeAlignment(prefs.homeAlignment)
         initSwipeTouchListener()
         initClickListeners()
+        applyClockSize()
+        setupWidgets()
     }
 
     override fun onResume() {
@@ -83,6 +105,123 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         viewModel.isOlauncherDefault()
         if (prefs.showStatusBar) showStatusBar()
         else hideStatusBar()
+        homeWidgets?.start()
+        populateWeather()
+        if ((prefs.weatherOnHome || homeWidgets?.hasWidget(HomeWidgets.WEATHER) == true)
+            && WeatherRepository.isStale(requireContext())
+        ) viewModel.refreshWeather()
+    }
+
+    override fun onPause() {
+        homeWidgets?.stop()
+        super.onPause()
+    }
+
+    private fun createHomeAppViews() {
+        binding.homeAppsLayout.removeAllViews()
+        homeAppViews.clear()
+        for (position in 1..Constants.MAX_HOME_APPS) {
+            val view = layoutInflater.inflate(R.layout.item_home_app, binding.homeAppsLayout, false) as TextView
+            view.id = View.generateViewId()
+            view.tag = position.toString()
+            binding.homeAppsLayout.addView(view)
+            homeAppViews.add(view)
+        }
+    }
+
+    private fun applyClockSize() {
+        val size = resources.getDimension(R.dimen.time_size) * prefs.clockSizeScale
+        binding.clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
+    }
+
+    // ---------- Widgets ----------
+
+    private fun setupWidgets() {
+        homeWidgets?.stop()
+        val host = (activity as? MainActivity)?.appWidgetHost
+        val widgets = HomeWidgets(requireActivity(), prefs, host, object : HomeWidgets.Listener {
+            override fun touchListener(view: View, onTap: () -> Unit): View.OnTouchListener =
+                object : ViewSwipeTouchListener(requireContext(), view) {
+                    override fun onSwipeLeft() = performGesture(Constants.Gesture.LEFT)
+                    override fun onSwipeRight() = performGesture(Constants.Gesture.RIGHT)
+                    override fun onSwipeUp() = performGesture(Constants.Gesture.UP)
+                    override fun onSwipeDown() = performGesture(Constants.Gesture.DOWN)
+                    override fun onClick(view: View) = onTap()
+                    override fun onLongClick(view: View) = openWidgetSettings()
+                }
+
+            override fun onWidgetAction(action: HomeWidgets.Action) = handleWidgetAction(action)
+        })
+        homeWidgets = widgets
+        val above = prefs.widgetPosition == Constants.WidgetPosition.ABOVE_APPS
+        val target = if (above) binding.widgetsTop else binding.widgetsBottom
+        val other = if (above) binding.widgetsBottom else binding.widgetsTop
+        other.removeAllViews()
+        other.visibility = View.GONE
+        widgets.build(target, prefs.homeAlignment)
+        if (isResumed) widgets.start()
+    }
+
+    private fun openWidgetSettings() {
+        try {
+            findNavController().navigate(R.id.action_mainFragment_to_widgetsFragment)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    private fun handleWidgetAction(action: HomeWidgets.Action) {
+        when (action) {
+            HomeWidgets.Action.WEATHER -> openWeatherApp()
+            HomeWidgets.Action.WEATHER_SETUP -> {
+                requireContext().showToast(R.string.weather_choose_city)
+                findNavController().navigate(R.id.action_mainFragment_to_settingsFragment)
+            }
+
+            HomeWidgets.Action.CALENDAR -> openCalendarApp()
+            HomeWidgets.Action.CALENDAR_PERMISSION -> calendarPermission.launch(Manifest.permission.READ_CALENDAR)
+            HomeWidgets.Action.CLOCK -> openClockApp()
+            HomeWidgets.Action.BATTERY -> try {
+                startActivity(Intent(Intent.ACTION_POWER_USAGE_SUMMARY))
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+
+            HomeWidgets.Action.MUSIC_PERMISSION -> try {
+                requireContext().showToast(R.string.music_permission_hint, Toast.LENGTH_LONG)
+                startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+
+            HomeWidgets.Action.NOTE -> requireContext().showInputDialog(
+                title = R.string.widget_note,
+                hint = R.string.note_hint,
+                initial = prefs.noteText,
+                multiLine = true,
+            ) {
+                prefs.noteText = it
+                homeWidgets?.refresh()
+            }
+        }
+    }
+
+    // ---------- Weather ----------
+
+    private fun populateWeather() {
+        val weather = if (prefs.weatherOnHome && prefs.hasWeatherLocation) WeatherRepository.cached(requireContext()) else null
+        binding.weather.isVisible = weather != null && prefs.dateTimeVisibility != Constants.DateTime.OFF
+        if (weather != null)
+            binding.weather.text = "${weather.temperature}${weather.unit}  ${WeatherRepository.describe(requireContext(), weather.code)}"
+    }
+
+    private fun openWeatherApp() {
+        if (prefs.weatherAppPackage.isNotBlank())
+            launchApp("Weather", prefs.weatherAppPackage, prefs.weatherAppClassName, prefs.weatherAppUser)
+        else {
+            requireContext().showToast(R.string.weather_updating)
+            viewModel.refreshWeather(force = true)
+        }
     }
 
     override fun onClick(view: View) {
@@ -94,6 +233,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             R.id.date -> openCalendarApp()
             R.id.setDefaultLauncher -> viewModel.resetLauncherLiveData.call()
             R.id.tvScreenTime -> openScreenTimeDigitalWellbeing()
+            R.id.weather -> openWeatherApp()
 
             else -> {
                 try { // Launch app
@@ -131,15 +271,19 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     override fun onLongClick(view: View): Boolean {
+        val position = homeAppViews.indexOf(view) + 1
+        if (position > 0) {
+            showAppList(Constants.homeAppFlag(position), prefs.getAppName(position).isNotEmpty(), true)
+            return true
+        }
         when (view.id) {
-            R.id.homeApp1 -> showAppList(Constants.FLAG_SET_HOME_APP_1, prefs.appName1.isNotEmpty(), true)
-            R.id.homeApp2 -> showAppList(Constants.FLAG_SET_HOME_APP_2, prefs.appName2.isNotEmpty(), true)
-            R.id.homeApp3 -> showAppList(Constants.FLAG_SET_HOME_APP_3, prefs.appName3.isNotEmpty(), true)
-            R.id.homeApp4 -> showAppList(Constants.FLAG_SET_HOME_APP_4, prefs.appName4.isNotEmpty(), true)
-            R.id.homeApp5 -> showAppList(Constants.FLAG_SET_HOME_APP_5, prefs.appName5.isNotEmpty(), true)
-            R.id.homeApp6 -> showAppList(Constants.FLAG_SET_HOME_APP_6, prefs.appName6.isNotEmpty(), true)
-            R.id.homeApp7 -> showAppList(Constants.FLAG_SET_HOME_APP_7, prefs.appName7.isNotEmpty(), true)
-            R.id.homeApp8 -> showAppList(Constants.FLAG_SET_HOME_APP_8, prefs.appName8.isNotEmpty(), true)
+            R.id.weather -> {
+                showAppList(Constants.FLAG_SET_WEATHER_APP)
+                prefs.weatherAppPackage = ""
+                prefs.weatherAppClassName = ""
+                prefs.weatherAppUser = ""
+            }
+
             R.id.clock -> {
                 showAppList(Constants.FLAG_SET_CLOCK_APP)
                 prefs.clockAppPackage = ""
@@ -203,6 +347,13 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         viewModel.screenTimeValue.observe(viewLifecycleOwner) {
             it?.let { binding.tvScreenTime.text = it }
         }
+        viewModel.weatherUpdated.observe(viewLifecycleOwner) {
+            populateWeather()
+            homeWidgets?.updateWeather()
+        }
+        viewModel.refreshWidgets.observe(viewLifecycleOwner) {
+            setupWidgets()
+        }
         // Home button for recents feature disabled
         // viewModel.showRecentApps.observe(viewLifecycleOwner) {
         //     binding.recents.performClick()
@@ -212,14 +363,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private fun initSwipeTouchListener() {
         val context = requireContext()
         binding.mainLayout.setOnTouchListener(getSwipeGestureListener(context))
-        binding.homeApp1.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp1))
-        binding.homeApp2.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp2))
-        binding.homeApp3.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp3))
-        binding.homeApp4.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp4))
-        binding.homeApp5.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp5))
-        binding.homeApp6.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp6))
-        binding.homeApp7.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp7))
-        binding.homeApp8.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp8))
+        homeAppViews.forEach { it.setOnTouchListener(getViewSwipeTouchListener(context, it)) }
     }
 
     private fun initClickListeners() {
@@ -234,38 +378,22 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.setDefaultLauncher.setOnLongClickListener(this)
         binding.tvScreenTime.setOnClickListener(this)
         binding.tvScreenTime.setOnLongClickListener(this)
+        binding.weather.setOnClickListener(this)
+        binding.weather.setOnLongClickListener(this)
 
         // These fire only on d-pad/keyboard events; touch is consumed by ViewSwipeTouchListener
-        binding.homeApp1.setOnClickListener(this)
-        binding.homeApp2.setOnClickListener(this)
-        binding.homeApp3.setOnClickListener(this)
-        binding.homeApp4.setOnClickListener(this)
-        binding.homeApp5.setOnClickListener(this)
-        binding.homeApp6.setOnClickListener(this)
-        binding.homeApp7.setOnClickListener(this)
-        binding.homeApp8.setOnClickListener(this)
-        binding.homeApp1.setOnLongClickListener(this)
-        binding.homeApp2.setOnLongClickListener(this)
-        binding.homeApp3.setOnLongClickListener(this)
-        binding.homeApp4.setOnLongClickListener(this)
-        binding.homeApp5.setOnLongClickListener(this)
-        binding.homeApp6.setOnLongClickListener(this)
-        binding.homeApp7.setOnLongClickListener(this)
-        binding.homeApp8.setOnLongClickListener(this)
+        homeAppViews.forEach {
+            it.setOnClickListener(this)
+            it.setOnLongClickListener(this)
+        }
     }
 
     private fun setHomeAlignment(horizontalGravity: Int = prefs.homeAlignment) {
         val verticalGravity = if (prefs.homeBottomAlignment) Gravity.BOTTOM else Gravity.CENTER_VERTICAL
         binding.homeAppsLayout.gravity = horizontalGravity or verticalGravity
         binding.dateTimeLayout.gravity = horizontalGravity
-        binding.homeApp1.gravity = horizontalGravity
-        binding.homeApp2.gravity = horizontalGravity
-        binding.homeApp3.gravity = horizontalGravity
-        binding.homeApp4.gravity = horizontalGravity
-        binding.homeApp5.gravity = horizontalGravity
-        binding.homeApp6.gravity = horizontalGravity
-        binding.homeApp7.gravity = horizontalGravity
-        binding.homeApp8.gravity = horizontalGravity
+        homeAppViews.forEach { it.gravity = horizontalGravity }
+        if (homeWidgets != null) setupWidgets()
     }
 
     private fun populateDateTime() {
@@ -320,62 +448,19 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
             populateScreenTime()
 
-        val homeAppsNum = prefs.homeAppsNum
-        if (homeAppsNum == 0) return
-
-        binding.homeApp1.visibility = View.VISIBLE
-        if (!setHomeAppText(binding.homeApp1, prefs.appName1, prefs.appPackage1, prefs.appUser1, prefs.isShortcut1, prefs.shortcutId1)) {
-            prefs.appName1 = ""
-            prefs.appPackage1 = ""
-        }
-        if (homeAppsNum == 1) return
-
-        binding.homeApp2.visibility = View.VISIBLE
-        if (!setHomeAppText(binding.homeApp2, prefs.appName2, prefs.appPackage2, prefs.appUser2, prefs.isShortcut2, prefs.shortcutId2)) {
-            prefs.appName2 = ""
-            prefs.appPackage2 = ""
-        }
-        if (homeAppsNum == 2) return
-
-        binding.homeApp3.visibility = View.VISIBLE
-        if (!setHomeAppText(binding.homeApp3, prefs.appName3, prefs.appPackage3, prefs.appUser3, prefs.isShortcut3, prefs.shortcutId3)) {
-            prefs.appName3 = ""
-            prefs.appPackage3 = ""
-        }
-        if (homeAppsNum == 3) return
-
-        binding.homeApp4.visibility = View.VISIBLE
-        if (!setHomeAppText(binding.homeApp4, prefs.appName4, prefs.appPackage4, prefs.appUser4, prefs.isShortcut4, prefs.shortcutId4)) {
-            prefs.appName4 = ""
-            prefs.appPackage4 = ""
-        }
-        if (homeAppsNum == 4) return
-
-        binding.homeApp5.visibility = View.VISIBLE
-        if (!setHomeAppText(binding.homeApp5, prefs.appName5, prefs.appPackage5, prefs.appUser5, prefs.isShortcut5, prefs.shortcutId5)) {
-            prefs.appName5 = ""
-            prefs.appPackage5 = ""
-        }
-        if (homeAppsNum == 5) return
-
-        binding.homeApp6.visibility = View.VISIBLE
-        if (!setHomeAppText(binding.homeApp6, prefs.appName6, prefs.appPackage6, prefs.appUser6, prefs.isShortcut6, prefs.shortcutId6)) {
-            prefs.appName6 = ""
-            prefs.appPackage6 = ""
-        }
-        if (homeAppsNum == 6) return
-
-        binding.homeApp7.visibility = View.VISIBLE
-        if (!setHomeAppText(binding.homeApp7, prefs.appName7, prefs.appPackage7, prefs.appUser7, prefs.isShortcut7, prefs.shortcutId7)) {
-            prefs.appName7 = ""
-            prefs.appPackage7 = ""
-        }
-        if (homeAppsNum == 7) return
-
-        binding.homeApp8.visibility = View.VISIBLE
-        if (!setHomeAppText(binding.homeApp8, prefs.appName8, prefs.appPackage8, prefs.appUser8, prefs.isShortcut8, prefs.shortcutId8)) {
-            prefs.appName8 = ""
-            prefs.appPackage8 = ""
+        val homeAppsNum = prefs.homeAppsNum.coerceAtMost(Constants.MAX_HOME_APPS)
+        for (position in 1..homeAppsNum) {
+            val view = homeAppViews[position - 1]
+            view.visibility = View.VISIBLE
+            if (!setHomeAppText(
+                    view,
+                    prefs.getAppName(position),
+                    prefs.getAppPackage(position),
+                    prefs.getAppUser(position),
+                    prefs.getIsShortcut(position),
+                    prefs.getShortcutId(position)
+                )
+            ) prefs.clearHomeApp(position)
         }
     }
 
@@ -387,6 +472,12 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         isShortcut: Boolean,
         shortcutId: String?,
     ): Boolean {
+        if (FolderStore.isFolder(packageName)) {
+            val exists = FolderStore(requireContext()).get(FolderStore.folderId(packageName)) != null
+            textView.text = if (exists) appName else ""
+            return exists
+        }
+
         // Get user handle for the app/shortcut
         val userHandle = getUserHandleFromString(requireContext(), userString)
 
@@ -426,14 +517,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun hideHomeApps() {
-        binding.homeApp1.visibility = View.GONE
-        binding.homeApp2.visibility = View.GONE
-        binding.homeApp3.visibility = View.GONE
-        binding.homeApp4.visibility = View.GONE
-        binding.homeApp5.visibility = View.GONE
-        binding.homeApp6.visibility = View.GONE
-        binding.homeApp7.visibility = View.GONE
-        binding.homeApp8.visibility = View.GONE
+        homeAppViews.forEach { it.visibility = View.GONE }
     }
 
     private fun launchAppOrShortcut(
@@ -507,30 +591,55 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         )
     }
 
-    private fun openSwipeRightApp() {
-        if (!prefs.swipeRightEnabled) return
+    private fun performGesture(gesture: String) {
+        when (prefs.getGestureAction(gesture)) {
+            Constants.GestureAction.NONE -> {}
+            Constants.GestureAction.APP -> launchGestureApp(gesture)
+            Constants.GestureAction.APP_DRAWER -> showAppList(Constants.FLAG_LAUNCH_APP)
+            Constants.GestureAction.NOTIFICATIONS -> expandNotificationDrawer(requireContext())
+            Constants.GestureAction.LOCK -> lockScreen(gesture)
+            Constants.GestureAction.SEARCH -> requireContext().openSearch()
+            Constants.GestureAction.SETTINGS -> try {
+                findNavController().navigate(R.id.action_mainFragment_to_settingsFragment)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    private fun launchGestureApp(gesture: String) {
+        val fallback: (() -> Unit)? = when (gesture) {
+            Constants.Gesture.LEFT -> ({ openCameraApp(requireContext()) })
+            Constants.Gesture.RIGHT -> ({ openDialerApp(requireContext()) })
+            else -> null
+        }
+        val appName = prefs.getGestureAppName(gesture)
+        if (appName.isEmpty()) return
         launchAppOrShortcut(
-            appName = prefs.appNameSwipeRight,
-            packageName = prefs.appPackageSwipeRight,
-            activityClassName = prefs.appActivityClassNameRight,
-            shortcutId = prefs.shortcutIdSwipeRight,
-            isShortcut = prefs.isShortcutSwipeRight,
-            userString = prefs.appUserSwipeRight,
-            fallback = { openDialerApp(requireContext()) }
+            appName = appName,
+            packageName = prefs.getGestureAppPackage(gesture),
+            activityClassName = prefs.getGestureAppClassName(gesture),
+            shortcutId = prefs.getGestureShortcutId(gesture),
+            isShortcut = prefs.getGestureIsShortcut(gesture),
+            userString = prefs.getGestureAppUser(gesture),
+            fallback = fallback
         )
     }
 
-    private fun openSwipeLeftApp() {
-        if (!prefs.swipeLeftEnabled) return
-        launchAppOrShortcut(
-            appName = prefs.appNameSwipeLeft,
-            packageName = prefs.appPackageSwipeLeft,
-            activityClassName = prefs.appActivityClassNameSwipeLeft,
-            shortcutId = prefs.shortcutIdSwipeLeft,
-            isShortcut = prefs.isShortcutSwipeLeft,
-            userString = prefs.appUserSwipeLeft,
-            fallback = { openCameraApp(requireContext()) }
-        )
+    private fun lockScreen(gesture: String) {
+        if (!prefs.lockModeOn) {
+            // Double tap stays silent like the original; other gestures explain what's missing
+            if (gesture != Constants.Gesture.DOUBLE_TAP)
+                requireContext().showToast(getString(R.string.please_turn_on_double_tap_to_unlock))
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            if (isAccessServiceEnabled(requireContext())) binding.lock.performClick()
+            else {
+                requireContext().showToast(getString(R.string.please_turn_on_double_tap_to_unlock))
+                findNavController().navigate(R.id.action_mainFragment_to_settingsFragment)
+            }
+        } else lockPhone()
     }
 
     private fun showAppList(flag: Int, rename: Boolean = false, includeHiddenApps: Boolean = false) {
@@ -640,25 +749,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun getSwipeGestureListener(context: Context): View.OnTouchListener {
         return object : OnSwipeTouchListener(context) {
-            override fun onSwipeLeft() {
-                super.onSwipeLeft()
-                openSwipeLeftApp()
-            }
-
-            override fun onSwipeRight() {
-                super.onSwipeRight()
-                openSwipeRightApp()
-            }
-
-            override fun onSwipeUp() {
-                super.onSwipeUp()
-                showAppList(Constants.FLAG_LAUNCH_APP)
-            }
-
-            override fun onSwipeDown() {
-                super.onSwipeDown()
-                expandNotificationDrawer(requireContext())
-            }
+            override fun onSwipeLeft() = performGesture(Constants.Gesture.LEFT)
+            override fun onSwipeRight() = performGesture(Constants.Gesture.RIGHT)
+            override fun onSwipeUp() = performGesture(Constants.Gesture.UP)
+            override fun onSwipeDown() = performGesture(Constants.Gesture.DOWN)
 
             override fun onLongClick() {
                 super.onLongClick()
@@ -670,14 +764,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 }
             }
 
-            override fun onDoubleClick() {
-                super.onDoubleClick()
-                if (!prefs.lockModeOn) return
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
-                    binding.lock.performClick()
-                else
-                    lockPhone()
-            }
+            override fun onDoubleClick() = performGesture(Constants.Gesture.DOUBLE_TAP)
 
             override fun onClick() {
                 super.onClick()
@@ -688,25 +775,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun getViewSwipeTouchListener(context: Context, view: View): View.OnTouchListener {
         return object : ViewSwipeTouchListener(context, view) {
-            override fun onSwipeLeft() {
-                super.onSwipeLeft()
-                openSwipeLeftApp()
-            }
-
-            override fun onSwipeRight() {
-                super.onSwipeRight()
-                openSwipeRightApp()
-            }
-
-            override fun onSwipeUp() {
-                super.onSwipeUp()
-                showAppList(Constants.FLAG_LAUNCH_APP)
-            }
-
-            override fun onSwipeDown() {
-                super.onSwipeDown()
-                expandNotificationDrawer(requireContext())
-            }
+            override fun onSwipeLeft() = performGesture(Constants.Gesture.LEFT)
+            override fun onSwipeRight() = performGesture(Constants.Gesture.RIGHT)
+            override fun onSwipeUp() = performGesture(Constants.Gesture.UP)
+            override fun onSwipeDown() = performGesture(Constants.Gesture.DOWN)
 
             override fun onLongClick(view: View) {
                 super.onLongClick(view)
@@ -721,6 +793,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     override fun onDestroyView() {
+        homeWidgets?.stop()
+        homeWidgets = null
         super.onDestroyView()
         _binding = null
     }
