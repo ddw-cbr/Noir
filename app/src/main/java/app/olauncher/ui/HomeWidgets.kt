@@ -257,13 +257,8 @@ class HomeWidgets(
             setLines(WEATHER, secondaryText(context.getString(R.string.weather_loading)))
             return
         }
-        val now = "${weather.temperature}${weather.unit}  ${WeatherRepository.describe(context, weather.code)}" +
-                if (prefs.weatherCity.isNotBlank()) "  ·  ${prefs.weatherCity}" else ""
-        val dayNames = DateFormatSymbols.getInstance().shortWeekdays
-        val forecast = weather.days.drop(1).take(4).joinToString("    ") {
-            "${dayNames[it.dayOfWeek].lowercase().trimEnd('.')} ${it.max}°/${it.min}°"
-        }
-        setLines(WEATHER, primaryText(now), secondaryText(forecast))
+        // Just the temperature, nothing more
+        setLines(WEATHER, primaryText("${weather.temperature}°"))
     }
 
     // ---------- Calendar ----------

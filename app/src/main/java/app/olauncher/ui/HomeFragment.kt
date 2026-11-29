@@ -251,7 +251,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val weather = if (prefs.weatherOnHome && prefs.hasWeatherLocation) WeatherRepository.cached(requireContext()) else null
         binding.weather.isVisible = weather != null && prefs.dateTimeVisibility != Constants.DateTime.OFF
         if (weather != null)
-            binding.weather.text = "${weather.temperature}${weather.unit}  ${WeatherRepository.describe(requireContext(), weather.code)}"
+            binding.weather.text = "${weather.temperature}°"
     }
 
     private fun openWeatherApp() {
