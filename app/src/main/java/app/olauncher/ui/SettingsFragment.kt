@@ -49,6 +49,7 @@ import app.olauncher.databinding.DialogTextSizeBinding
 import app.olauncher.databinding.FragmentSettingsBinding
 import app.olauncher.helper.appUsagePermissionGranted
 import app.olauncher.helper.createDialog
+import app.olauncher.helper.copyToClipboard
 import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.hideStatusBar
 import app.olauncher.helper.isAccessServiceEnabled
@@ -177,6 +178,12 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 prefs.drawerAlphabet = !prefs.drawerAlphabet
                 binding.drawerAlphabet.text = getString(if (prefs.drawerAlphabet) R.string.on else R.string.off)
             }
+            R.id.crashReport -> {
+                app.olauncher.helper.CrashLog.read(requireContext())?.let {
+                    requireContext().copyToClipboard(it)
+                    requireContext().showToast(R.string.crash_copied, Toast.LENGTH_LONG)
+                }
+            }
             R.id.exportSettings -> exportLauncher.launch("noir-settings.json")
             R.id.importSettings -> importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*"))
             R.id.widgetsCount -> findNavController().navigate(R.id.action_settingsFragment_to_widgetsFragment)
@@ -241,6 +248,13 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.weatherAttribution.setOnClickListener { requireContext().openUrl("https://open-meteo.com/") }
         binding.drawerAlphabet.setOnClickListener(this)
         binding.exportSettings.setOnClickListener(this)
+        binding.crashReport.setOnClickListener(this)
+        binding.crashReport.setOnLongClickListener {
+            app.olauncher.helper.CrashLog.clear(requireContext())
+            populateCrashReport()
+            requireContext().showToast(R.string.crash_cleared)
+            true
+        }
         binding.importSettings.setOnClickListener(this)
         binding.widgetsCount.setOnClickListener(this)
         binding.foldersCount.setOnClickListener(this)
@@ -710,7 +724,13 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.iconAppsNum.alpha = if (prefs.iconColumnEnabled) 1f else 0.4f
     }
 
+    private fun populateCrashReport() {
+        val crash = app.olauncher.helper.CrashLog.read(requireContext())
+        binding.crashReport.visibility = if (crash == null) View.GONE else View.VISIBLE
+    }
+
     private fun populateExtras() {
+        populateCrashReport()
         binding.widgetsCount.text = prefs.widgets.size.toString()
         binding.foldersCount.text = FolderStore(requireContext()).getAll().size.toString()
         binding.fontName.text = FontManager.fontById(prefs.fontId).label

@@ -287,4 +287,7 @@
     <string name="icon_column">Icon column</string>
     <string name="icon_column_off_hint">Turn on the icon column first</string>
     <string name="change_app">Change app</string>
+    <string name="crash_report">Last crash report (tap to copy)</string>
+    <string name="crash_copied">Copied. Send it to whoever maintains Noir.</string>
+    <string name="crash_cleared">Crash report cleared</string>
 </resources>

@@ -80,6 +80,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        app.olauncher.helper.CrashLog.install(this)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) disableFakeHome()
         prefs = Prefs(this)
         if (isEinkDisplay()) prefs.appTheme = AppCompatDelegate.MODE_NIGHT_NO
         AppCompatDelegate.setDefaultNightMode(prefs.appTheme)
@@ -204,10 +206,19 @@ class MainActivity : AppCompatActivity() {
             openLauncherChooser(it)
         }
         viewModel.resetLauncherLiveData.observe(this) {
-            if (isDefaultLauncher() || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q)
-                resetLauncherViaFakeActivity()
-            else
-                showLauncherSelector(Constants.REQUEST_CODE_LAUNCHER_SELECTOR)
+            when {
+                // Before Android 10 there's no home role, only the old trick of toggling a second home screen
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.Q -> resetLauncherViaFakeActivity()
+                // Already the home app: open the system page to change it. Toggling the fake
+                // home activity here would wipe the default and make Android ask again later.
+                isDefaultLauncher() -> try {
+                    startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+
+                else -> showLauncherSelector(Constants.REQUEST_CODE_LAUNCHER_SELECTOR)
+            }
         }
         viewModel.checkForMessages.observe(this) {
             checkForMessages()
@@ -338,6 +349,19 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    /** A second enabled home screen in this app makes Android forget the default launcher */
+    private fun disableFakeHome() {
+        try {
+            val fake = android.content.ComponentName(this, app.olauncher.helper.FakeHomeActivity::class.java)
+            if (packageManager.getComponentEnabledSetting(fake) != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED)
+                packageManager.setComponentEnabledSetting(
+                    fake, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED, android.content.pm.PackageManager.DONT_KILL_APP
+                )
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
     // ---------- Android widgets ----------
 
     fun addSystemWidget(info: AppWidgetProviderInfo) {
@@ -419,8 +443,9 @@ class MainActivity : AppCompatActivity() {
             }
 
             Constants.REQUEST_CODE_LAUNCHER_SELECTOR -> {
-                if (resultCode == Activity.RESULT_OK)
-                    resetLauncherViaFakeActivity()
+                // The system already made Noir the home app. Running the old reset trick here
+                // used to undo that choice, so Android kept asking which launcher to use.
+                if (resultCode == Activity.RESULT_OK) viewModel.isOlauncherDefault()
             }
         }
     }

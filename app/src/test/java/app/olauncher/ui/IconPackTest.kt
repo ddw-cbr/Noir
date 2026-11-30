@@ -155,4 +155,41 @@ class IconPackTest {
         assertEquals("p.D", prefs.getAppPackage(101))
         assertEquals("c.D", prefs.getAppActivityClassName(101))
     }
+
+    @Test
+    fun holdAndDragReordersNamedApps() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = Prefs(context)
+        prefs.firstOpen = false
+        prefs.launcherRestartTimestamp = System.currentTimeMillis()
+        prefs.homeAlignment = Gravity.END
+        val store = FolderStore(context)
+        val user = android.os.Process.myUserHandle().toString()
+        listOf("Chrome", "YT Music", "Messenger", "Viber").forEachIndexed { i, n ->
+            prefs.setHomeApp(i + 1, n, store.create(n).packageKey, user, null, false, "")
+        }
+        prefs.homeAppsNum = 4
+
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val looper = shadowOf(Looper.getMainLooper())
+        looper.idleFor(Duration.ofSeconds(1))
+        val names = activity.findViewById<LinearLayout>(R.id.homeAppsLayout)
+        val last = names.getChildAt(3)
+        val step = last.height.toFloat()
+        val t = android.os.SystemClock.uptimeMillis()
+        fun touch(action: Int, y: Float) {
+            val e = android.view.MotionEvent.obtain(t, android.os.SystemClock.uptimeMillis(), action, 50f, y, 0)
+            last.dispatchTouchEvent(e)
+        }
+        // Pick up "Viber" and drag it to the top
+        touch(android.view.MotionEvent.ACTION_DOWN, 10f)
+        looper.idleFor(Duration.ofMillis(800))
+        touch(android.view.MotionEvent.ACTION_MOVE, 10f - step * 3.1f)
+        looper.idleFor(Duration.ofMillis(200))
+        touch(android.view.MotionEvent.ACTION_UP, 10f - step * 3.1f)
+        looper.idleFor(Duration.ofMillis(300))
+
+        assertEquals(listOf("Viber", "Chrome", "YT Music", "Messenger"), (1..4).map { prefs.getAppName(it) })
+        assertEquals("Viber", (names.getChildAt(0) as android.widget.TextView).text.toString())
+    }
 }

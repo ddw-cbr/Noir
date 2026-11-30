@@ -266,4 +266,7 @@
     <string name="icon_column">Колона с иконки</string>
     <string name="icon_column_off_hint">Първо включете колоната с иконки</string>
     <string name="change_app">Смени приложението</string>
+    <string name="crash_report">Отчет за последния срив (докоснете за копиране)</string>
+    <string name="crash_copied">Копирано. Изпратете го на този, който поддържа Noir.</string>
+    <string name="crash_cleared">Отчетът е изтрит</string>
 </resources>

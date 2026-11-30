@@ -88,6 +88,17 @@
                     android:layout_marginBottom="8dp"
                     android:text="@string/import_settings" />
 
+                <TextView
+                    android:id="@+id/crashReport"
+                    style="@style/TextSmall"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginTop="16dp"
+                    android:layout_marginBottom="8dp"
+                    android:text="@string/crash_report"
+                    android:visibility="gone" />
+
             </LinearLayout>
 
             <LinearLayout

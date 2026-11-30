@@ -459,8 +459,27 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private fun initSwipeTouchListener() {
         val context = requireContext()
         binding.mainLayout.setOnTouchListener(getSwipeGestureListener(context))
-        homeAppViews.forEach { it.setOnTouchListener(getViewSwipeTouchListener(context, it)) }
-        iconAppViews.forEachIndexed { index, view -> view.setOnTouchListener(IconDragListener(context, view, index + 1)) }
+        homeAppViews.forEachIndexed { index, view ->
+            view.setOnTouchListener(
+                SlotDragListener(
+                    context, view, index + 1, { homeAppViews }, 0,
+                    { prefs.homeAppsNum.coerceIn(0, Constants.MAX_HOME_APPS) }, 1.08f,
+                    // Holding still keeps the original behaviour: choose or rename the app
+                    onHoldStill = { onLongClick(view) },
+                    onMoved = { populateHomeScreen(false) },
+                )
+            )
+        }
+        iconAppViews.forEachIndexed { index, view ->
+            view.setOnTouchListener(
+                SlotDragListener(
+                    context, view, index + 1, { iconAppViews }, Constants.ICON_SLOT_OFFSET,
+                    { prefs.iconAppsNum.coerceIn(0, Constants.MAX_ICON_APPS) }, 1.25f,
+                    onHoldStill = { showIconMenu(index + 1) },
+                    onMoved = { populateIconApps() },
+                )
+            )
+        }
     }
 
     private fun initClickListeners() {
@@ -909,10 +928,20 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     /**
-     * Icon touches: tap and swipes as usual; hold to pick the icon up and drag it up or down.
-     * Holding without moving opens a small menu (change app / remove).
+     * Home slot touches (named apps and icons): tap and swipes as usual; hold to pick the item up
+     * and drag it up or down to reorder. Holding without moving runs [onHoldStill].
      */
-    private inner class IconDragListener(context: Context, private val view: View, private val position: Int) : View.OnTouchListener {
+    private inner class SlotDragListener(
+        context: Context,
+        private val view: View,
+        private val position: Int,
+        private val views: () -> List<View>,
+        private val slotOffset: Int,
+        private val count: () -> Int,
+        private val liftScale: Float,
+        private val onHoldStill: () -> Unit,
+        private val onMoved: () -> Unit,
+    ) : View.OnTouchListener {
         private val swipes = object : ViewSwipeTouchListener(context, view) {
             override fun onSwipeLeft() = performGesture(Constants.Gesture.RIGHT)
             override fun onSwipeRight() = performGesture(Constants.Gesture.LEFT)
@@ -922,6 +951,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             override fun onLongClick(view: View) {} // handled below
         }
         private val slop = android.view.ViewConfiguration.get(context).scaledTouchSlop
+        private var downX = 0f
         private var downY = 0f
         private var dragging = false
         private var target = position
@@ -930,6 +960,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         override fun onTouch(v: View, event: android.view.MotionEvent): Boolean {
             when (event.actionMasked) {
                 android.view.MotionEvent.ACTION_DOWN -> {
+                    downX = event.rawX
                     downY = event.rawY
                     dragging = false
                     view.postDelayed(pickUp, android.view.ViewConfiguration.getLongPressTimeout().toLong())
@@ -940,7 +971,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                         drag(event.rawY - downY)
                         return true
                     }
-                    if (kotlin.math.abs(event.rawY - downY) > slop) view.removeCallbacks(pickUp)
+                    if (kotlin.math.abs(event.rawY - downY) > slop || kotlin.math.abs(event.rawX - downX) > slop)
+                        view.removeCallbacks(pickUp)
                 }
 
                 android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
@@ -955,26 +987,32 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             return true
         }
 
-        private fun visibleCount() = prefs.iconAppsNum.coerceIn(0, Constants.MAX_ICON_APPS)
-
         private fun startDrag() {
             dragging = true
             target = position
             view.parent?.requestDisallowInterceptTouchEvent(true)
             view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
-            view.animate().scaleX(1.25f).scaleY(1.25f).setDuration(120).start()
-            view.elevation = 8f
+            // Grow from the side the text or icon sits on, so it doesn't jump sideways
+            val endSide = (view as? TextView)?.let { (it.gravity and Gravity.HORIZONTAL_GRAVITY_MASK) == Gravity.END || (it.gravity and Gravity.HORIZONTAL_GRAVITY_MASK) == Gravity.RIGHT } ?: false
+            view.pivotX = when {
+                view !is TextView -> view.width / 2f
+                endSide -> view.width.toFloat()
+                (view.gravity and Gravity.HORIZONTAL_GRAVITY_MASK) == Gravity.CENTER_HORIZONTAL -> view.width / 2f
+                else -> 0f
+            }
+            view.pivotY = view.height / 2f
+            view.animate().scaleX(liftScale).scaleY(liftScale).setDuration(120).start()
         }
 
         private fun drag(dy: Float) {
             view.translationY = dy
             val step = view.height.coerceAtLeast(1)
-            val newTarget = (position + Math.round(dy / step)).coerceIn(1, visibleCount())
+            val newTarget = (position + Math.round(dy / step)).coerceIn(1, count())
             if (newTarget == target) return
             target = newTarget
             view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
-            // Open a gap where the icon would land
-            iconAppViews.forEachIndexed { i, other ->
+            // Open a gap where the item would land
+            views().forEachIndexed { i, other ->
                 if (other === view) return@forEachIndexed
                 val p = i + 1
                 val shift = when {
@@ -989,16 +1027,15 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         private fun drop(released: Boolean) {
             dragging = false
             view.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
-            view.elevation = 0f
-            iconAppViews.forEach {
+            views().forEach {
                 it.animate().cancel()
                 it.translationY = 0f
             }
             if (!released) return
             if (target != position) {
-                prefs.moveSlot(Constants.ICON_SLOT_OFFSET, position, target)
-                populateIconApps()
-            } else showIconMenu(position)
+                prefs.moveSlot(slotOffset, position, target)
+                onMoved()
+            } else onHoldStill()
         }
     }
 
