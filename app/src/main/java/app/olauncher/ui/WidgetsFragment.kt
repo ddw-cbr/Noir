@@ -47,28 +47,7 @@ class WidgetsFragment : ListFragmentBase() {
         }
     )
 
-    private fun showAddMenu() {
-        val available = HomeWidgets.BUILT_IN.filterNot { it in HomeWidgets.allMembers(prefs.widgets) }
-        val choices = available.map { "${HomeWidgets.label(requireContext(), it)}  ·  ${getString(descriptionOf(it))}" } +
-                getString(R.string.android_widget)
-        requireContext().showChoiceDialog(R.string.add_widget, choices) { choice ->
-            if (choice < available.size) {
-                prefs.widgets = prefs.widgets + available[choice]
-                if (available[choice] == HomeWidgets.WEATHER && !prefs.hasWeatherLocation)
-                    findNavController().navigate(R.id.action_widgetsFragment_to_settingsFragment)
-                changed()
-            } else findNavController().navigate(R.id.action_widgetsFragment_to_widgetPickerFragment)
-        }
-    }
-
-    private fun descriptionOf(id: String) = when (id) {
-        HomeWidgets.WEATHER -> R.string.widget_weather_description
-        HomeWidgets.CALENDAR -> R.string.widget_calendar_description
-        HomeWidgets.MUSIC -> R.string.widget_music_description
-        HomeWidgets.ALARM -> R.string.widget_alarm_description
-        HomeWidgets.BATTERY -> R.string.widget_battery_description
-        else -> R.string.widget_note_description
-    }
+    private fun showAddMenu() = findNavController().navigate(R.id.action_widgetsFragment_to_widgetPickerFragment)
 
     private fun showWidgetMenu(index: Int, id: String) {
         if (HomeWidgets.isStack(id)) {

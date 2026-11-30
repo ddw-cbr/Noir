@@ -296,4 +296,10 @@
     <string name="add_to_stack">Stack with…</string>
     <string name="take_out_of_stack">Take out %1$s</string>
     <string name="remove_stack">Remove the whole stack</string>
+    <string name="widget_picker_description">Tap a widget to add it. Android widgets can be shown in black &amp; white later.</string>
+    <string name="preview_calendar_1">Today 14:00 · Meeting</string>
+    <string name="preview_calendar_2">Tomorrow · Trip</string>
+    <string name="preview_music_title">Song title</string>
+    <string name="preview_music_artist">Artist</string>
+    <string name="preview_alarm_time">Mon 07:00</string>
 </resources>

@@ -275,4 +275,10 @@
     <string name="add_to_stack">Сложи в стак с…</string>
     <string name="take_out_of_stack">Извади „%1$s“</string>
     <string name="remove_stack">Премахни целия стак</string>
+    <string name="widget_picker_description">Докоснете уиджет, за да го добавите. Android уиджетите може после да направите черно-бели.</string>
+    <string name="preview_calendar_1">Днес 14:00 · Среща</string>
+    <string name="preview_calendar_2">Утре · Пътуване</string>
+    <string name="preview_music_title">Име на песен</string>
+    <string name="preview_music_artist">Изпълнител</string>
+    <string name="preview_alarm_time">пн 07:00</string>
 </resources>
