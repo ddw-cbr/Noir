@@ -389,6 +389,14 @@ fun openCallLog(context: Context) {
     }
 }
 
+fun openVideoCamera(context: Context) {
+    try {
+        context.startActivity(Intent(MediaStore.INTENT_ACTION_VIDEO_CAMERA).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (e: Exception) {
+        openCameraApp(context)
+    }
+}
+
 fun openCameraApp(context: Context) {
     try {
         val sendIntent = Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)

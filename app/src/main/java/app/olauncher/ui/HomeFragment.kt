@@ -37,6 +37,7 @@ import app.olauncher.helper.WeatherRepository
 import app.olauncher.helper.isAccessServiceEnabled
 import app.olauncher.helper.openSearch
 import app.olauncher.helper.openCallLog
+import app.olauncher.helper.openVideoCamera
 import app.olauncher.helper.showInputDialog
 import app.olauncher.helper.showChoiceDialog
 import app.olauncher.R
@@ -237,8 +238,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val widgets = HomeWidgets(requireActivity(), prefs, host, object : HomeWidgets.Listener {
             override fun touchListener(view: View, onTap: () -> Unit): View.OnTouchListener =
                 object : ViewSwipeTouchListener(requireContext(), view) {
-                    override fun onSwipeLeft() = performGesture(Constants.Gesture.RIGHT)  // finger moves left = swipe from the right side
-                    override fun onSwipeRight() = performGesture(Constants.Gesture.LEFT)  // finger moves right = swipe from the left side
+                    override fun onSwipeLeft() = performGesture(Constants.Gesture.LEFT)  // finger moves left
+                    override fun onSwipeRight() = performGesture(Constants.Gesture.RIGHT)  // finger moves right
                     override fun onSwipeUp() = performGesture(Constants.Gesture.UP)
                     override fun onSwipeDown() = performGesture(Constants.Gesture.DOWN)
                     override fun onClick(view: View) = onTap()
@@ -745,6 +746,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             Constants.GestureAction.LOCK -> lockScreen(gesture)
             Constants.GestureAction.SEARCH -> requireContext().openSearch()
             Constants.GestureAction.CALL_LOG -> openCallLog(requireContext())
+            Constants.GestureAction.CAMERA -> openCameraApp(requireContext())
+            Constants.GestureAction.VIDEO_CAMERA -> openVideoCamera(requireContext())
             Constants.GestureAction.SETTINGS -> try {
                 findNavController().navigate(R.id.action_mainFragment_to_settingsFragment)
             } catch (e: Exception) {
@@ -884,8 +887,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun getSwipeGestureListener(context: Context): View.OnTouchListener {
         return object : OnSwipeTouchListener(context) {
-            override fun onSwipeLeft() = performGesture(Constants.Gesture.RIGHT)  // finger moves left = swipe from the right side
-            override fun onSwipeRight() = performGesture(Constants.Gesture.LEFT)  // finger moves right = swipe from the left side
+            override fun onSwipeLeft() = performGesture(Constants.Gesture.LEFT)  // finger moves left
+            override fun onSwipeRight() = performGesture(Constants.Gesture.RIGHT)  // finger moves right
             override fun onSwipeUp() = performGesture(Constants.Gesture.UP)
             override fun onSwipeDown() = performGesture(Constants.Gesture.DOWN)
 
@@ -910,8 +913,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun getViewSwipeTouchListener(context: Context, view: View): View.OnTouchListener {
         return object : ViewSwipeTouchListener(context, view) {
-            override fun onSwipeLeft() = performGesture(Constants.Gesture.RIGHT)  // finger moves left = swipe from the right side
-            override fun onSwipeRight() = performGesture(Constants.Gesture.LEFT)  // finger moves right = swipe from the left side
+            override fun onSwipeLeft() = performGesture(Constants.Gesture.LEFT)  // finger moves left
+            override fun onSwipeRight() = performGesture(Constants.Gesture.RIGHT)  // finger moves right
             override fun onSwipeUp() = performGesture(Constants.Gesture.UP)
             override fun onSwipeDown() = performGesture(Constants.Gesture.DOWN)
 
@@ -943,8 +946,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         private val onMoved: () -> Unit,
     ) : View.OnTouchListener {
         private val swipes = object : ViewSwipeTouchListener(context, view) {
-            override fun onSwipeLeft() = performGesture(Constants.Gesture.RIGHT)
-            override fun onSwipeRight() = performGesture(Constants.Gesture.LEFT)
+            override fun onSwipeLeft() = performGesture(Constants.Gesture.LEFT)
+            override fun onSwipeRight() = performGesture(Constants.Gesture.RIGHT)
             override fun onSwipeUp() = performGesture(Constants.Gesture.UP)
             override fun onSwipeDown() = performGesture(Constants.Gesture.DOWN)
             override fun onClick(view: View) = textOnClick(view)

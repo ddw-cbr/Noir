@@ -604,6 +604,14 @@ class Prefs(context: Context) {
         else -> "GESTURE_APP_${field}_$gesture"
     }
 
+    /** Version 2.7: swipe left = recent calls, swipe right = video camera (as requested), applied once */
+    fun applyGestureDefaultsOnce() {
+        if (prefs.getBoolean("GESTURE_DEFAULTS_27", false)) return
+        setGestureAction(Constants.Gesture.LEFT, Constants.GestureAction.CALL_LOG)
+        setGestureAction(Constants.Gesture.RIGHT, Constants.GestureAction.VIDEO_CAMERA)
+        prefs.edit { putBoolean("GESTURE_DEFAULTS_27", true) }
+    }
+
     fun getGestureAction(gesture: String): Int {
         val default = when (gesture) {
             // Swipe left opens recent calls, unless an app was picked for it before

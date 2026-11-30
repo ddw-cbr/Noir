@@ -657,6 +657,8 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         Constants.GestureAction.LOCK -> if (isLockReady()) getString(R.string.action_lock) else getString(R.string.off)
         Constants.GestureAction.SEARCH -> getString(R.string.action_search)
         Constants.GestureAction.CALL_LOG -> getString(R.string.action_call_log)
+        Constants.GestureAction.CAMERA -> getString(R.string.action_camera)
+        Constants.GestureAction.VIDEO_CAMERA -> getString(R.string.action_video_camera)
         Constants.GestureAction.SETTINGS -> getString(R.string.action_settings)
         else -> getString(R.string.off)
     }
@@ -666,6 +668,8 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             Constants.GestureAction.APP to R.string.action_app,
             Constants.GestureAction.APP_DRAWER to R.string.action_app_drawer,
             Constants.GestureAction.CALL_LOG to R.string.action_call_log,
+            Constants.GestureAction.CAMERA to R.string.action_camera,
+            Constants.GestureAction.VIDEO_CAMERA to R.string.action_video_camera,
             Constants.GestureAction.NOTIFICATIONS to R.string.action_notifications,
             Constants.GestureAction.LOCK to R.string.action_lock,
             Constants.GestureAction.SEARCH to R.string.action_search,

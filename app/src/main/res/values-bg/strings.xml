@@ -23,8 +23,8 @@
     <string name="right">Дясно</string>
     <string name="center">Център</string>
     <string name="home_layout_alignment">Подравняване</string>
-    <string name="swipe_left_app">Плъзгане наляво</string>
-    <string name="swipe_right_app">Плъзгане надясно</string>
+    <string name="swipe_left_app">Плъзгане наляво ←</string>
+    <string name="swipe_right_app">Плъзгане надясно →</string>
     <string name="_0">0</string>
     <string name="_1">1</string>
     <string name="_2">2</string>
@@ -269,4 +269,6 @@
     <string name="crash_report">Отчет за последния срив (докоснете за копиране)</string>
     <string name="crash_copied">Копирано. Изпратете го на този, който поддържа Noir.</string>
     <string name="crash_cleared">Отчетът е изтрит</string>
+    <string name="action_camera">Камера</string>
+    <string name="action_video_camera">Видео камера</string>
 </resources>

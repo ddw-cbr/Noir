@@ -41,8 +41,8 @@
     <string name="right">Right</string>
     <string name="center">Center</string>
     <string name="home_layout_alignment">App alignment</string>
-    <string name="swipe_left_app">Swipe left</string>
-    <string name="swipe_right_app">Swipe right</string>
+    <string name="swipe_left_app">Swipe left ←</string>
+    <string name="swipe_right_app">Swipe right →</string>
     <string name="_0">0</string>
     <string name="_1">1</string>
     <string name="_2">2</string>
@@ -290,4 +290,6 @@
     <string name="crash_report">Last crash report (tap to copy)</string>
     <string name="crash_copied">Copied. Send it to whoever maintains Noir.</string>
     <string name="crash_cleared">Crash report cleared</string>
+    <string name="action_camera">Camera</string>
+    <string name="action_video_camera">Video camera</string>
 </resources>

@@ -118,6 +118,8 @@ object Constants {
         const val SETTINGS = 5
         const val SEARCH = 6
         const val CALL_LOG = 7
+        const val CAMERA = 8
+        const val VIDEO_CAMERA = 9
     }
 
     object WidgetPosition {
