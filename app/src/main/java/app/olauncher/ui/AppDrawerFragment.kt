@@ -115,7 +115,8 @@ class AppDrawerFragment : BaseFragment() {
                 try {
                     adapter.allowAutoLaunch = !isSearchComposing()
                     adapter.filter.filter(newText)
-                    binding.appRename.visibility =
+                    val b = _binding ?: return true
+                    b.appRename.visibility =
                         if (canRename && newText.isNotBlank()) View.VISIBLE else View.GONE
                     return true
                 } catch (e: Exception) {
@@ -301,17 +302,20 @@ class AppDrawerFragment : BaseFragment() {
                 it !is AppModel.PrivateSpaceHeader && it.appPackage.isNotEmpty() &&
                         AlphabetScrollerView.sectionOf(it.appLabel) == letter
             }
-            if (index >= 0) linearLayoutManager.scrollToPositionWithOffset(index, 0)
+            if (index >= 0 && _binding != null) linearLayoutManager.scrollToPositionWithOffset(index, 0)
         }
         adapter.onListShown = { list ->
             val letters = list
                 .filter { it !is AppModel.PrivateSpaceHeader && it.appPackage.isNotEmpty() }
                 .map { AlphabetScrollerView.sectionOf(it.appLabel) }
                 .distinct()
-            scroller.setLetters(letters)
-            // Keep app names clear of the letters
-            val end = if (scroller.visibility == View.VISIBLE) 36.dpToPx() else 0
-            binding.recyclerView.setPadding(binding.recyclerView.paddingLeft, binding.recyclerView.paddingTop, end, binding.recyclerView.paddingBottom)
+            // The list can finish updating after the screen is gone (e.g. going home mid-search)
+            _binding?.let { b ->
+                b.alphabetScroller.setLetters(letters)
+                // Keep app names clear of the letters
+                val end = if (b.alphabetScroller.visibility == View.VISIBLE) 36.dpToPx() else 0
+                b.recyclerView.setPadding(b.recyclerView.paddingLeft, b.recyclerView.paddingTop, end, b.recyclerView.paddingBottom)
+            }
         }
     }
 
@@ -432,6 +436,7 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     override fun onDestroyView() {
+        if (::adapter.isInitialized) adapter.onListShown = null
         super.onDestroyView()
         searchTextView = null
         _binding = null
