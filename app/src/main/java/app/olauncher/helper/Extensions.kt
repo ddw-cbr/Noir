@@ -69,24 +69,15 @@ fun Activity.showLauncherSelector(requestCode: Int) {
         resetDefaultLauncher()
 }
 
+/** Opens the system screen for choosing the home app (no hidden second home activity any more) */
 fun Context.resetDefaultLauncher() {
     try {
-        val componentName = ComponentName(this, FakeHomeActivity::class.java)
-        packageManager.setComponentEnabledSetting(
-            componentName,
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-            PackageManager.DONT_KILL_APP
-        )
-        val selector = Intent(Intent.ACTION_MAIN)
-        selector.addCategory(Intent.CATEGORY_HOME)
-        startActivity(selector)
-        packageManager.setComponentEnabledSetting(
-            componentName,
-            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-            PackageManager.DONT_KILL_APP
-        )
+        startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
     } catch (e: Exception) {
-        e.printStackTrace()
+        try {
+            startActivity(Intent(Settings.ACTION_SETTINGS))
+        } catch (_: Exception) {
+        }
     }
 }
 
@@ -95,11 +86,7 @@ fun Context.isDefaultLauncher(): Boolean {
     return BuildConfig.APPLICATION_ID == launcherPackageName
 }
 
-fun Context.resetLauncherViaFakeActivity() {
-    resetDefaultLauncher()
-    if (getDefaultLauncherPackage(this).contains("."))
-        startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
-}
+fun Context.resetLauncherViaFakeActivity() = resetDefaultLauncher()
 
 fun Context.openSearch(query: String? = null) {
     val intent = Intent(Intent.ACTION_WEB_SEARCH)

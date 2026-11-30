@@ -81,7 +81,6 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         app.olauncher.helper.CrashLog.install(this)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) disableFakeHome()
         prefs = Prefs(this)
         if (isEinkDisplay()) prefs.appTheme = AppCompatDelegate.MODE_NIGHT_NO
         AppCompatDelegate.setDefaultNightMode(prefs.appTheme)
@@ -347,19 +346,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
         super.onDestroy()
-    }
-
-    /** A second enabled home screen in this app makes Android forget the default launcher */
-    private fun disableFakeHome() {
-        try {
-            val fake = android.content.ComponentName(this, app.olauncher.helper.FakeHomeActivity::class.java)
-            if (packageManager.getComponentEnabledSetting(fake) != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED)
-                packageManager.setComponentEnabledSetting(
-                    fake, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED, android.content.pm.PackageManager.DONT_KILL_APP
-                )
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
     }
 
     // ---------- Android widgets ----------
