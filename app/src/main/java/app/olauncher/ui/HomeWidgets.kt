@@ -65,6 +65,17 @@ class HomeWidgets(
         const val ALARM = "alarm"
         const val NOTE = "note"
         const val SYSTEM_PREFIX = "sys:"
+        /** Several widgets in one swipeable spot: "stack:weather|sys:12|note" */
+        const val STACK_PREFIX = "stack:"
+
+        fun isStack(id: String) = id.startsWith(STACK_PREFIX)
+        fun stackMembers(id: String): List<String> =
+            if (isStack(id)) id.removePrefix(STACK_PREFIX).split("|").filter { it.isNotBlank() } else listOf(id)
+
+        fun stackOf(members: List<String>): String = members.singleOrNull() ?: (STACK_PREFIX + members.joinToString("|"))
+
+        /** Every single widget, with stacks opened up */
+        fun allMembers(widgets: List<String>) = widgets.flatMap { stackMembers(it) }
         val BUILT_IN = if (app.olauncher.BuildConfig.LITE) listOf(WEATHER, CALENDAR, ALARM, BATTERY, NOTE)
         else listOf(WEATHER, CALENDAR, MUSIC, ALARM, BATTERY, NOTE)
 
@@ -72,6 +83,8 @@ class HomeWidgets(
             if (id.startsWith(SYSTEM_PREFIX)) id.removePrefix(SYSTEM_PREFIX).toIntOrNull() else null
 
         fun label(context: Context, id: String): String {
+            if (isStack(id)) return context.getString(R.string.stack) + ": " +
+                    stackMembers(id).joinToString(" + ") { label(context, it) }
             systemWidgetId(id)?.let { widgetId ->
                 val info = AppWidgetManager.getInstance(context).getAppWidgetInfo(widgetId)
                 return info?.loadLabel(context.packageManager) ?: context.getString(R.string.widget_missing)
@@ -122,6 +135,10 @@ class HomeWidgets(
         container.removeAllViews()
         textWidgets.clear()
         for (id in prefs.widgets) {
+            if (isStack(id)) {
+                buildStack(id, container)?.let { container.addView(it) }
+                continue
+            }
             val systemId = systemWidgetId(id)
             val view = if (systemId != null) buildSystemWidget(systemId, container) else buildTextWidget(id)
             view?.let { container.addView(it) }
@@ -159,6 +176,60 @@ class HomeWidgets(
     fun hasWidget(id: String) = textWidgets.containsKey(id)
 
     // ---------- Views ----------
+
+    /** A swipeable stack with page dots under it */
+    private fun buildStack(id: String, container: LinearLayout): View? {
+        val pages = stackMembers(id).mapNotNull { member ->
+            val systemId = systemWidgetId(member)
+            (if (systemId != null) buildSystemWidget(systemId, container) else buildTextWidget(member))?.apply {
+                // Pages fill the stack's width; margins come from the stack itself
+                layoutParams = android.widget.FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, layoutParams?.height ?: ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            }
+        }
+        if (pages.isEmpty()) return null
+        val key = "STACK_PAGE_" + stackMembers(id).sorted().joinToString("|")
+        val stack = WidgetStackView(context)
+        pages.forEach { stack.addView(it) }
+        stack.setPage(prefs.getInt(key, 0))
+        val dots = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            this.gravity = this@HomeWidgets.gravity
+            setPadding(0, 6.dpToPx(), 0, 0)
+            visibility = if (pages.size > 1) View.VISIBLE else View.GONE
+        }
+        fun updateDots(current: Int) {
+            dots.removeAllViews()
+            repeat(pages.size) { i ->
+                dots.addView(View(context).apply {
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        shape = android.graphics.drawable.GradientDrawable.OVAL
+                        setColor(context.getColorFromAttr(R.attr.primaryColor))
+                    }
+                    alpha = if (i == current) 1f else 0.3f
+                    layoutParams = LinearLayout.LayoutParams(5.dpToPx(), 5.dpToPx()).apply {
+                        marginStart = 3.dpToPx()
+                        marginEnd = 3.dpToPx()
+                    }
+                })
+            }
+        }
+        updateDots(stack.current)
+        stack.onPageChanged = { page ->
+            prefs.putInt(key, page)
+            updateDots(page)
+        }
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = 8.dpToPx()
+                bottomMargin = 8.dpToPx()
+            }
+            addView(stack, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(dots, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+    }
 
     private fun buildTextWidget(id: String): View? {
         if (id !in BUILT_IN) return null

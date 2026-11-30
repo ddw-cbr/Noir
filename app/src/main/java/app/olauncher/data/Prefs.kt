@@ -566,6 +566,9 @@ class Prefs(context: Context) {
         }
     }
 
+    fun getInt(key: String, default: Int): Int = prefs.getInt(key, default)
+    fun putInt(key: String, value: Int) = prefs.edit { putInt(key, value) }
+
     fun clearHomeApp(location: Int) = prefs.edit {
         putString("APP_NAME_$location", "")
         putString("APP_PACKAGE_$location", "")

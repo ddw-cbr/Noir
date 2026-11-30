@@ -48,7 +48,7 @@ class WidgetsFragment : ListFragmentBase() {
     )
 
     private fun showAddMenu() {
-        val available = HomeWidgets.BUILT_IN.filterNot { it in prefs.widgets }
+        val available = HomeWidgets.BUILT_IN.filterNot { it in HomeWidgets.allMembers(prefs.widgets) }
         val choices = available.map { "${HomeWidgets.label(requireContext(), it)}  ·  ${getString(descriptionOf(it))}" } +
                 getString(R.string.android_widget)
         requireContext().showChoiceDialog(R.string.add_widget, choices) { choice ->
@@ -71,10 +71,15 @@ class WidgetsFragment : ListFragmentBase() {
     }
 
     private fun showWidgetMenu(index: Int, id: String) {
+        if (HomeWidgets.isStack(id)) {
+            showStackMenu(index, id)
+            return
+        }
         val systemId = HomeWidgets.systemWidgetId(id)
         val actions = mutableListOf<Pair<String, () -> Unit>>()
         if (index > 0) actions += getString(R.string.move_up) to { move(index, -1) }
         if (index < prefs.widgets.size - 1) actions += getString(R.string.move_down) to { move(index, 1) }
+        if (prefs.widgets.size > 1) actions += getString(R.string.add_to_stack) to { pickStackPartner(index, id) }
         if (systemId != null) {
             actions += getString(R.string.taller) to { resize(systemId, 24) }
             actions += getString(R.string.shorter) to { resize(systemId, -24) }
@@ -98,6 +103,49 @@ class WidgetsFragment : ListFragmentBase() {
         requireContext().showChoiceDialog(R.string.widget, actions.map { it.first }) { actions[it].second() }
     }
 
+    private fun showStackMenu(index: Int, id: String) {
+        val members = HomeWidgets.stackMembers(id)
+        val actions = mutableListOf<Pair<String, () -> Unit>>()
+        if (index > 0) actions += getString(R.string.move_up) to { move(index, -1) }
+        if (index < prefs.widgets.size - 1) actions += getString(R.string.move_down) to { move(index, 1) }
+        if (prefs.widgets.size > 1) actions += getString(R.string.add_to_stack) to { pickStackPartner(index, id) }
+        members.forEach { member ->
+            actions += getString(R.string.take_out_of_stack, HomeWidgets.label(requireContext(), member)) to {
+                takeOut(index, id, member)
+            }
+        }
+        actions += getString(R.string.remove_stack) to { remove(id) }
+        requireContext().showChoiceDialog(R.string.stack, actions.map { it.first }) { actions[it].second() }
+    }
+
+    /** Merges the widget (or stack) at [index] with another one; the stack takes the first one's place */
+    private fun pickStackPartner(index: Int, id: String) {
+        val others = prefs.widgets.withIndex().filter { it.index != index }
+        requireContext().showChoiceDialog(
+            R.string.add_to_stack,
+            others.map { HomeWidgets.label(requireContext(), it.value) }
+        ) { choice ->
+            val other = others[choice]
+            val merged = HomeWidgets.stackOf(HomeWidgets.stackMembers(id) + HomeWidgets.stackMembers(other.value))
+            val list = prefs.widgets.toMutableList()
+            val first = minOf(index, other.index)
+            list[first] = merged
+            list.removeAt(maxOf(index, other.index))
+            prefs.widgets = list
+            changed()
+        }
+    }
+
+    /** Takes one widget out of a stack and puts it right after it */
+    private fun takeOut(index: Int, id: String, member: String) {
+        val rest = HomeWidgets.stackMembers(id) - member
+        val list = prefs.widgets.toMutableList()
+        list[index] = HomeWidgets.stackOf(rest)
+        list.add(index + 1, member)
+        prefs.widgets = list
+        changed()
+    }
+
     private fun move(index: Int, offset: Int) {
         val list = prefs.widgets.toMutableList()
         val target = index + offset
@@ -119,8 +167,10 @@ class WidgetsFragment : ListFragmentBase() {
     }
 
     private fun remove(id: String) {
-        HomeWidgets.systemWidgetId(id)?.let { systemId ->
-            runCatching { (activity as? MainActivity)?.appWidgetHost?.deleteAppWidgetId(systemId) }
+        HomeWidgets.stackMembers(id).forEach { member ->
+            HomeWidgets.systemWidgetId(member)?.let { systemId ->
+                runCatching { (activity as? MainActivity)?.appWidgetHost?.deleteAppWidgetId(systemId) }
+            }
         }
         prefs.widgets = prefs.widgets - id
         changed()

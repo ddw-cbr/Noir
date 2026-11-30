@@ -8,6 +8,7 @@ license (GPLv3). The original README is kept in [OLAUNCHER_README.md](OLAUNCHER_
 
 - Minimal text widgets: weather (temperature only), calendar, music, next alarm, battery, note
 - Regular Android widgets, optionally shown in black & white or inverted
+- Widget stacks: several widgets (also from different apps) in one spot, swipe sideways to switch
 - 27 fonts, all with full Cyrillic support, and an adjustable clock size
 - Folders, up to 15 apps on the home screen
 - Optional icon-only column (up to 8 apps) on the other half of the home screen, with Noir's own

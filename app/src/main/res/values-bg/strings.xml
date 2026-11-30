@@ -144,7 +144,7 @@
     <string name="widgets_and_folders">Уиджети и папки</string>
     <string name="widgets">Уиджети</string>
     <string name="widget">Уиджет</string>
-    <string name="widgets_description">Минималистични текстови уиджети в стила на началния екран, както и обикновени Android уиджети.\n\nЗадръжте уиджет на началния екран, за да се върнете тук.</string>
+    <string name="widgets_description">Минималистични текстови уиджети в стила на началния екран, както и обикновени Android уиджети.\n\nЗадръжте уиджет на началния екран, за да се върнете тук.\n\nСтакове: докоснете уиджет и изберете „Сложи в стак с…“. На началния екран плъзнете настрани, за да ги сменяте.</string>
     <string name="no_widgets">Все още няма уиджети</string>
     <string name="add_widget">+ Добави уиджет</string>
     <string name="widget_position">Позиция</string>
@@ -271,4 +271,8 @@
     <string name="crash_cleared">Отчетът е изтрит</string>
     <string name="action_camera">Камера</string>
     <string name="action_video_camera">Видео камера</string>
+    <string name="stack">Стак</string>
+    <string name="add_to_stack">Сложи в стак с…</string>
+    <string name="take_out_of_stack">Извади „%1$s“</string>
+    <string name="remove_stack">Премахни целия стак</string>
 </resources>

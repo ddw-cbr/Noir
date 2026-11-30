@@ -55,6 +55,12 @@ class DrawerScrollerTest {
 
         val scroller = activity.findViewById<AlphabetScrollerView>(R.id.alphabetScroller)
         val list = activity.findViewById<RecyclerView>(R.id.recyclerView)
+        // The app list loads in the background; wait until the letters are there
+        repeat(50) {
+            if (scroller.visibility == android.view.View.VISIBLE) return@repeat
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100))
+            Thread.sleep(20)
+        }
         assertEquals(android.view.View.VISIBLE, scroller.visibility)
 
         // Press the edge strip and slide down to roughly "S"

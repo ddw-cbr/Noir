@@ -165,7 +165,7 @@
     <string name="widgets_and_folders">Widgets &amp; folders</string>
     <string name="widgets">Widgets</string>
     <string name="widget">Widget</string>
-    <string name="widgets_description">Minimal text widgets that match the home screen, and regular Android widgets.\n\nLong press a widget on the home screen to come back here.</string>
+    <string name="widgets_description">Minimal text widgets that match the home screen, and regular Android widgets.\n\nLong press a widget on the home screen to come back here.\n\nStack widgets of the same size: tap one and choose “Stack with…”. On the home screen swipe sideways to switch.</string>
     <string name="no_widgets">No widgets yet</string>
     <string name="add_widget">+ Add widget</string>
     <string name="widget_position">Position</string>
@@ -292,4 +292,8 @@
     <string name="crash_cleared">Crash report cleared</string>
     <string name="action_camera">Camera</string>
     <string name="action_video_camera">Video camera</string>
+    <string name="stack">Stack</string>
+    <string name="add_to_stack">Stack with…</string>
+    <string name="take_out_of_stack">Take out %1$s</string>
+    <string name="remove_stack">Remove the whole stack</string>
 </resources>
