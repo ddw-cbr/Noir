@@ -195,7 +195,12 @@ class HomeWidgets(
         val host = appWidgetHost ?: return null
         val info = AppWidgetManager.getInstance(context).getAppWidgetInfo(appWidgetId) ?: return null
         return try {
-            val hostView = host.createView(context, appWidgetId, info)
+            // Widgets from other apps must be inflated with a plain context: the activity's inflater
+            // swaps views for AppCompat/font-aware ones, which widgets reject ("Couldn't add widget")
+            val widgetContext = android.view.ContextThemeWrapper(
+                context.applicationContext, android.R.style.Theme_DeviceDefault
+            )
+            val hostView = host.createView(widgetContext, appWidgetId, info)
             val defaultHeight = (info.minHeight / context.resources.displayMetrics.density).toInt().coerceAtLeast(60)
             val heightDp = prefs.getSystemWidgetHeightDp(appWidgetId, defaultHeight)
             hostView.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, heightDp.dpToPx()).apply {
