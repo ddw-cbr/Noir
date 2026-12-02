@@ -302,4 +302,5 @@
     <string name="preview_music_title">Song title</string>
     <string name="preview_music_artist">Artist</string>
     <string name="preview_alarm_time">Mon 07:00</string>
+    <string name="breathe_when_charging">Breathe while charging</string>
 </resources>

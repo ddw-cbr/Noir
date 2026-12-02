@@ -174,9 +174,14 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 prefs.batteryOnTop = !prefs.batteryOnTop
                 binding.batteryOnTop.text = getString(if (prefs.batteryOnTop) R.string.on else R.string.off)
             }
+            R.id.breathe -> {
+                prefs.breatheWhenCharging = !prefs.breatheWhenCharging
+                binding.breathe.text = getString(if (prefs.breatheWhenCharging) R.string.on else R.string.off)
+            }
             R.id.drawerAlphabet -> {
                 prefs.drawerAlphabet = !prefs.drawerAlphabet
                 binding.drawerAlphabet.text = getString(if (prefs.drawerAlphabet) R.string.on else R.string.off)
+        binding.breathe.text = getString(if (prefs.breatheWhenCharging) R.string.on else R.string.off)
             }
             R.id.crashReport -> {
                 app.olauncher.helper.CrashLog.read(requireContext())?.let {
@@ -247,6 +252,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.batteryOnTop.setOnClickListener(this)
         binding.weatherAttribution.setOnClickListener { requireContext().openUrl("https://open-meteo.com/") }
         binding.drawerAlphabet.setOnClickListener(this)
+        binding.breathe.setOnClickListener(this)
         binding.exportSettings.setOnClickListener(this)
         binding.crashReport.setOnClickListener(this)
         binding.crashReport.setOnLongClickListener {
@@ -741,6 +747,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.clockSize.text = formatScale(prefs.clockSizeScale)
         binding.batteryOnTop.text = getString(if (prefs.batteryOnTop) R.string.on else R.string.off)
         binding.drawerAlphabet.text = getString(if (prefs.drawerAlphabet) R.string.on else R.string.off)
+        binding.breathe.text = getString(if (prefs.breatheWhenCharging) R.string.on else R.string.off)
         populateWeatherSettings()
     }
 

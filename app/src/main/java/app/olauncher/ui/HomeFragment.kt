@@ -77,6 +77,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private var homeWidgets: HomeWidgets? = null
 
     private var batteryReceiver: android.content.BroadcastReceiver? = null
+    private var breathing: BreathingEffect? = null
 
     private val calendarPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         homeWidgets?.refresh()
@@ -178,7 +179,9 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun startTopBattery() {
         binding.topBattery.isVisible = prefs.batteryOnTop
-        if (!prefs.batteryOnTop || batteryReceiver != null) return
+        // The battery broadcast drives both the ring and the "breathing" while charging
+        if ((!prefs.batteryOnTop && !prefs.breatheWhenCharging) || batteryReceiver != null) return
+        if (breathing == null) breathing = BreathingEffect(binding.mainLayout, binding.homeColumn, prefs)
         positionBattery()
         FontManager.apply(binding.topBattery, prefs)
         batteryReceiver = object : android.content.BroadcastReceiver() {
@@ -193,6 +196,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 _binding?.topBattery?.text = "$percent%"
                 _binding?.topBattery?.level = percent
                 _binding?.topBattery?.charging = charging
+                if (_binding != null) breathing?.setCharging(charging)
             }
         }
         androidx.core.content.ContextCompat.registerReceiver(
@@ -216,6 +220,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun stopTopBattery() {
+        breathing?.stop()
         batteryReceiver?.let { runCatching { requireContext().unregisterReceiver(it) } }
         batteryReceiver = null
     }
@@ -1061,6 +1066,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     override fun onDestroyView() {
+        breathing?.stop()
+        breathing = null
         homeWidgets?.stop()
         homeWidgets = null
         super.onDestroyView()

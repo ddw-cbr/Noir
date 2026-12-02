@@ -18,6 +18,7 @@ license (GPLv3). The original README is kept in [OLAUNCHER_README.md](OLAUNCHER_
 - Letter index beside the app list with a wave animation
 - Battery percentage at the top in a ring that thins as the battery drains and turns wavy while charging
 - Whole home screen rows are tappable
+- While charging, the home screen gently "breathes": text eases from light to regular weight and back
 - Settings export and import (JSON file)
 - Bulgarian translation
 - Removed: daily online wallpapers, links to the original author's sites and Play Store pages,

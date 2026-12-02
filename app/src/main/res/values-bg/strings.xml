@@ -281,4 +281,5 @@
     <string name="preview_music_title">Име на песен</string>
     <string name="preview_music_artist">Изпълнител</string>
     <string name="preview_alarm_time">пн 07:00</string>
+    <string name="breathe_when_charging">Дишане при зареждане</string>
 </resources>

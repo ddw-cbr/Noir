@@ -105,6 +105,37 @@ object FontManager {
         return typeface
     }
 
+    /** The selected font at any weight (100..900), for the charging "breathing" effect. Cached. */
+    fun typefaceAtWeight(context: Context, prefs: Prefs, weight: Int): Typeface {
+        val font = fontById(prefs.fontId)
+        val key = "${font.id}_w$weight"
+        cache[key]?.let { return it }
+        val typeface = try {
+            when (font) {
+                is Font.Variable -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    Typeface.Builder(context.assets, font.file).setFontVariationSettings("'wght' $weight").build()
+                } else typeface(context, font, if (weight >= 600) Weight.BOLD else Weight.REGULAR)
+
+                is Font.Static -> typeface(
+                    context, font, when {
+                        weight >= 600 -> Weight.BOLD
+                        weight <= 350 -> Weight.LIGHT
+                        else -> Weight.REGULAR
+                    }
+                )
+
+                is Font.System -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    // Android picks the closest weight the system font has
+                    Typeface.create(Typeface.create(font.regular, Typeface.NORMAL), weight, false)
+                } else typeface(context, font, if (weight >= 600) Weight.BOLD else if (weight <= 350) Weight.LIGHT else Weight.REGULAR)
+            }
+        } catch (e: Exception) {
+            Typeface.DEFAULT
+        }
+        cache[key] = typeface
+        return typeface
+    }
+
     /**
      * Replaces the typeface of [view] with the selected font, keeping its weight:
      * bold stays bold, light (the large home screen text) stays light unless "Bold font" is on.
