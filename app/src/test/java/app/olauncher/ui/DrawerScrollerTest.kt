@@ -55,13 +55,22 @@ class DrawerScrollerTest {
 
         val scroller = activity.findViewById<AlphabetScrollerView>(R.id.alphabetScroller)
         val list = activity.findViewById<RecyclerView>(R.id.recyclerView)
-        // The app list loads in the background; wait until the letters are there
-        repeat(50) {
-            if (scroller.visibility == android.view.View.VISIBLE) return@repeat
+        // The app list loads in the background (and can still hold a previous test's apps); reload and wait
+        androidx.lifecycle.ViewModelProvider(activity as androidx.lifecycle.ViewModelStoreOwner)[app.olauncher.MainViewModel::class.java].getAppList()
+        for (i in 0 until 80) {
+            if (scroller.visibility == android.view.View.VISIBLE && (list.adapter?.itemCount ?: 0) > 30 && list.childCount > 0) break
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100))
             Thread.sleep(20)
         }
         assertEquals(android.view.View.VISIBLE, scroller.visibility)
+
+        // Record the letters the finger picks, on top of the drawer's own handler
+        val picked = mutableListOf<String>()
+        val original = scroller.onLetterSelected
+        scroller.onLetterSelected = { letter ->
+            picked += letter
+            original?.invoke(letter)
+        }
 
         // Press the edge strip and slide down to roughly "S"
         val x = scroller.width - 10f
@@ -71,8 +80,18 @@ class DrawerScrollerTest {
         scroller.dispatchTouchEvent(MotionEvent.obtain(down, down + 100, MotionEvent.ACTION_MOVE, x, scroller.height * 0.55f, 0))
         idle()
 
-        val first = (list.layoutManager as LinearLayoutManager).findFirstVisibleItemPosition()
-        assertTrue("list should have jumped down, first visible = $first", first > 5)
+        // The jump is applied on the next layout pass
+        var first = 0
+        for (i in 0 until 20) {
+            first = (list.layoutManager as LinearLayoutManager).findFirstVisibleItemPosition()
+            if (first > 5) break
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100))
+        }
+        assertTrue(
+            "list should have jumped down, first visible = $first, picked = $picked, " +
+                    "items = ${list.adapter?.itemCount}, children = ${list.childCount}, scroller = ${scroller.width}x${scroller.height}",
+            first > 5
+        )
 
         val root = activity.window.decorView
         val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)

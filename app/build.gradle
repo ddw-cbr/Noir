@@ -83,6 +83,8 @@ android {
                 systemProperty "screenshotDir", rootProject.file("screenshots").absolutePath
                 systemProperty "robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2"
                 maxHeapSize = "2g"
+                // Robolectric keeps some state between tests in one JVM; give every test class a fresh one
+                forkEvery = 1
             }
         }
     }

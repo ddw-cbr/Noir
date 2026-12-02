@@ -63,7 +63,8 @@ class BreathingTest {
         prefs.homeAppsNum = 4
         battery(context, charging = true)
 
-        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
         val looper = shadowOf(Looper.getMainLooper())
         looper.idleFor(Duration.ofMillis(50))
         val name = activity.findViewById<LinearLayout>(R.id.homeAppsLayout).getChildAt(0) as TextView
@@ -103,5 +104,9 @@ class BreathingTest {
         looper.idleFor(Duration.ofMillis(300))
         assertEquals(1f, column.scaleX)
         assertNotEquals(peakTypeface, name.typeface)
+
+        // Close the screen properly so nothing keeps running into the next test
+        controller.pause().stop().destroy()
+        looper.idle()
     }
 }
