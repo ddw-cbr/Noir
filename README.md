@@ -16,7 +16,7 @@ license (GPLv3). The original README is kept in [OLAUNCHER_README.md](OLAUNCHER_
 - Configurable gestures: swipe left/right/up/down and double tap
   (app, app list, recent calls, notifications, lock screen, web search, settings)
 - Letter index beside the app list with a wave animation
-- Battery percentage at the top in a ring that thins as the battery drains and turns wavy while charging
+- While charging, a thin battery symbol under the screen time keeps filling up
 - Whole home screen rows are tappable
 - While charging, the home screen gently "breathes": text eases from light to regular weight and back
 - Settings export and import (JSON file)

@@ -92,11 +92,12 @@ class HomePreviewTest {
         if (charging) {
             // Frames of one rotation for an animated preview
             val ring = activity.findViewById<android.view.View>(app.olauncher.R.id.topBattery)
-            val frames = File(dir, "ring_frames").apply { mkdirs() }
+            val frames = File(dir, "battery_frames").apply { mkdirs() }
             // Robolectric runs "infinite" animations only once, so step the ring's angle by hand
-            val phase = ring.javaClass.getDeclaredField("phase").apply { isAccessible = true }
+            val progress = ring.javaClass.getDeclaredField("progress").apply { isAccessible = true }
             repeat(24) { i ->
-                phase.setFloat(ring, (i * 2 * Math.PI / 24).toFloat())
+                // 0 -> full over the first 16 frames, then hold, like on the phone
+                progress.setFloat(ring, (i / 15f).coerceAtMost(1f))
                 val frame = Bitmap.createBitmap(ring.width, ring.height, Bitmap.Config.ARGB_8888)
                 Canvas(frame).apply { drawColor(Color.BLACK); ring.draw(this) }
                 File(frames, "f%02d.png".format(i)).outputStream().use { frame.compress(Bitmap.CompressFormat.PNG, 100, it) }

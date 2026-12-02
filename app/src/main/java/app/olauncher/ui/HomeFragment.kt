@@ -49,6 +49,7 @@ import app.olauncher.helper.appUsagePermissionGranted
 import app.olauncher.helper.dpToPx
 import app.olauncher.helper.expandNotificationDrawer
 import app.olauncher.helper.getChangedAppTheme
+import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.getUserHandleFromString
 import app.olauncher.helper.isPackageInstalled
 import app.olauncher.helper.openAlarmApp
@@ -178,12 +179,12 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun startTopBattery() {
-        binding.topBattery.isVisible = prefs.batteryOnTop
+        binding.topBattery.isVisible = false // shown only while charging
         // The battery broadcast drives both the ring and the "breathing" while charging
         if ((!prefs.batteryOnTop && !prefs.breatheWhenCharging) || batteryReceiver != null) return
         if (breathing == null) breathing = BreathingEffect(binding.mainLayout, binding.homeColumn, prefs)
         positionBattery()
-        FontManager.apply(binding.topBattery, prefs)
+        binding.topBattery.color = requireContext().getColorFromAttr(R.attr.primaryColor)
         batteryReceiver = object : android.content.BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 intent ?: return
@@ -193,9 +194,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
                 val charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
                 val percent = level * 100 / scale
-                _binding?.topBattery?.text = "$percent%"
                 _binding?.topBattery?.level = percent
-                _binding?.topBattery?.charging = charging
+                _binding?.topBattery?.isVisible = charging && prefs.batteryOnTop
                 if (_binding != null) breathing?.setCharging(charging)
             }
         }
@@ -205,14 +205,14 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         )
     }
 
-    /** Just above the screen time, on the same side and lined up with its text */
+    /** Just under the screen time, on the same side and lined up with its text */
     private fun positionBattery() {
         val side = if (prefs.homeAlignment == Gravity.END) Gravity.START else Gravity.END
         val screenTimeTop = if (prefs.dateTimeVisibility == Constants.DateTime.DATE_ONLY) 45 else 72
-        val minTop = if (prefs.showStatusBar) 28 else 6
         (binding.topBattery.layoutParams as FrameLayout.LayoutParams).apply {
             gravity = Gravity.TOP or side
-            topMargin = (screenTimeTop + 10 - 30 - 6).coerceAtLeast(minTop).dpToPx()
+            // screen time: top margin + 10dp padding + one line of text + a small gap
+            topMargin = (screenTimeTop + 10 + 26 + 6).dpToPx()
             marginStart = 20.dpToPx()
             marginEnd = 20.dpToPx()
         }

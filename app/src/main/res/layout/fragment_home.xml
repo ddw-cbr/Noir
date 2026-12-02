@@ -112,22 +112,14 @@
             android:visibility="gone" />
     </LinearLayout>
 
-    <!-- Battery, small, above the screen time (placed from code) -->
-    <app.olauncher.ui.ChargingRingTextView
+    <!-- Battery symbol under the screen time, only while charging (placed from code) -->
+    <app.olauncher.ui.ChargingBatteryView
         android:id="@+id/topBattery"
-        style="@style/TextDefault"
         android:layout_width="30dp"
-        android:layout_height="30dp"
-        android:layout_gravity="top|end"
-        android:layout_marginTop="28dp"
-        android:layout_marginEnd="16dp"
-        android:gravity="center"
-        android:includeFontPadding="false"
-        android:maxLines="1"
-        android:shadowRadius="0"
-        android:textSize="9sp"
+        android:layout_height="15dp"
+        android:layout_gravity="top|start"
+        android:contentDescription="@string/charging"
         android:visibility="gone"
-        tools:text="84%"
         tools:visibility="visible" />
 
     <!-- Screen time-->

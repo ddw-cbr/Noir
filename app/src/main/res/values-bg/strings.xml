@@ -253,7 +253,7 @@
     <string name="action_settings">Настройки</string>
     <string name="action_none">Нищо</string>
     <string name="action_call_log">Последни обаждания</string>
-    <string name="battery_on_top">Батерия</string>
+    <string name="battery_on_top">Батерия при зареждане</string>
     <string name="export_settings">Експорт на настройките</string>
     <string name="import_settings">Импорт на настройките</string>
     <string name="settings_exported">Настройките са запазени</string>
