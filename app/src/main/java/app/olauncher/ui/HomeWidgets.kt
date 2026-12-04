@@ -133,29 +133,6 @@ class HomeWidgets(
                     )
                 )
 
-                // Colour becomes white, and how bright a pixel was becomes how visible it is:
-                // a dark background vanishes, light text and icons stay
-                Constants.SystemWidgetStyle.TRANSPARENT -> ColorMatrix(
-                    floatArrayOf(
-                        0f, 0f, 0f, 0f, 255f,
-                        0f, 0f, 0f, 0f, 255f,
-                        0f, 0f, 0f, 0f, 255f,
-                        // dark greys (up to ~25% brightness) vanish completely too
-                        0.2785f, 0.9369f, 0.0946f, 1f, -333.6f,
-                    )
-                )
-
-                // The same for light widgets: a white background vanishes, dark text turns white
-                Constants.SystemWidgetStyle.TRANSPARENT_INVERTED -> ColorMatrix(
-                    floatArrayOf(
-                        0f, 0f, 0f, 0f, 255f,
-                        0f, 0f, 0f, 0f, 255f,
-                        0f, 0f, 0f, 0f, 255f,
-                        // near-white backgrounds vanish too, fully clear corners stay clear
-                        -0.2275f, -0.7653f, -0.0773f, 1f, 0f,
-                    )
-                )
-
                 else -> return null
             }
             return Paint().apply { colorFilter = ColorMatrixColorFilter(matrix) }
@@ -418,9 +395,12 @@ class HomeWidgets(
             val widthDp = (container.resources.displayMetrics.widthPixels / context.resources.displayMetrics.density).toInt() - 48
             @Suppress("DEPRECATION")
             hostView.updateAppWidgetSize(null, widthDp, heightDp, widthDp, heightDp)
-            colorFilterPaint(prefs.getSystemWidgetStyle(appWidgetId))?.let {
+            val style = prefs.getSystemWidgetStyle(appWidgetId)
+            colorFilterPaint(style)?.let {
                 hostView.setLayerType(View.LAYER_TYPE_HARDWARE, it)
             }
+            (hostView as? NoirWidgetHostView)?.transparentBackground =
+                style == Constants.SystemWidgetStyle.TRANSPARENT || style == Constants.SystemWidgetStyle.TRANSPARENT_INVERTED
             hostView.alpha = prefs.getWidgetOpacity(SYSTEM_PREFIX + appWidgetId) / 100f
             // The widget only knows taps; the frame around it notices a long press
             val params = hostView.layoutParams

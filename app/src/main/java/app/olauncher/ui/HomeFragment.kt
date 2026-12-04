@@ -376,9 +376,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 Constants.SystemWidgetStyle.MONOCHROME to R.string.style_monochrome,
                 Constants.SystemWidgetStyle.MONOCHROME_INVERTED to R.string.style_inverted,
                 Constants.SystemWidgetStyle.TRANSPARENT to R.string.style_transparent,
-                Constants.SystemWidgetStyle.TRANSPARENT_INVERTED to R.string.style_transparent_inverted,
             )
-            val current = prefs.getSystemWidgetStyle(systemId)
+            val current = prefs.getSystemWidgetStyle(systemId).let {
+                if (it == Constants.SystemWidgetStyle.TRANSPARENT_INVERTED) Constants.SystemWidgetStyle.TRANSPARENT else it
+            }
             context.showChoiceDialog(R.string.style, styles.map { (style, label) ->
                 (if (style == current) "✓  " else "") + getString(label)
             }) { prefs.setSystemWidgetStyle(systemId, styles[it].first); done() }

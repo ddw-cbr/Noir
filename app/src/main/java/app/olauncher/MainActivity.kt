@@ -66,7 +66,7 @@ class MainActivity : AppCompatActivity() {
     private var messageDialog: OlDialog? = null
     private var pendingWidgetId = -1
 
-    val appWidgetHost: AppWidgetHost by lazy { AppWidgetHost(applicationContext, Constants.APP_WIDGET_HOST_ID) }
+    val appWidgetHost: AppWidgetHost by lazy { app.olauncher.ui.NoirWidgetHost(applicationContext, Constants.APP_WIDGET_HOST_ID) }
 
 //    override fun onBackPressed() {
 //        if (navController.currentDestination?.id != R.id.mainFragment)

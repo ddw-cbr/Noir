@@ -312,8 +312,7 @@
     <string name="dock">Иконки долу</string>
     <string name="dock_apps">Брой иконки долу</string>
     <string name="dock_off_hint">Първо включете иконките долу</string>
-    <string name="style_transparent">Прозрачен (тъмен уиджет)</string>
-    <string name="style_transparent_inverted">Прозрачен (светъл уиджет)</string>
+    <string name="style_transparent">Прозрачен фон</string>
     <string name="opacity">Плътност</string>
     <string name="all_widgets">Всички уиджети…</string>
 </resources>

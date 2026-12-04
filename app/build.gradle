@@ -17,8 +17,8 @@ android {
         applicationId "app.noir.launcher"
         minSdkVersion 24
         targetSdkVersion 36
-        versionCode 29
-        versionName "3.8 (Olauncher v6.11.5)"
+        versionCode 30
+        versionName "3.9 (Olauncher v6.11.5)"
 
         resourceConfigurations += ["en", "bg", "ar", "cs", "da", "de", "el", "es-rES", "es-rUS", "fa", "fi", "fr", "iw", "hi", "hr", "hu", "in", "it", "ja", "ko", "nb", "nl", "pl", "pt-rBR", "ro", "ru-rRU", "sv", "th", "tr", "uk", "vi", "zh", "zh-rTW"]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"

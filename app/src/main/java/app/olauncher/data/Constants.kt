@@ -141,9 +141,9 @@ object Constants {
         const val ORIGINAL = 0
         const val MONOCHROME = 1
         const val MONOCHROME_INVERTED = 2
-        /** Dark background disappears, light content stays (for dark widgets) */
+        /** Only the background goes; text, icons and colours stay as they are */
         const val TRANSPARENT = 3
-        /** Light background disappears, dark content turns white (for light widgets) */
+        /** Earlier "light widget" transparency; now treated the same as [TRANSPARENT] */
         const val TRANSPARENT_INVERTED = 4
     }
 

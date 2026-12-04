@@ -17,7 +17,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import app.olauncher.data.Constants
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
@@ -64,38 +63,44 @@ class WidgetOptionsTest {
         assertEquals(1, clicked)
     }
 
-    /** What the transparent styles do to a light and a dark widget, drawn on black */
+    /** "Transparent background": only the background goes, text, icon and button keep their colours */
     @Test
-    fun transparentStylesPicture() {
-        fun card(light: Boolean): View = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(40, 30, 40, 30)
-            background = GradientDrawable().apply {
-                cornerRadius = 40f
-                setColor(if (light) Color.WHITE else Color.rgb(40, 40, 40))
-            }
-            listOf("Задачи", "○  Купи хляб", "○  Обади се в банката").forEach {
-                addView(TextView(context).apply {
-                    text = it
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-                    setTextColor(if (light) Color.rgb(30, 30, 30) else Color.WHITE)
+    fun transparentBackgroundKeepsContent() {
+        val activity = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
+        fun widget(clear: Boolean): NoirWidgetHostView {
+            val host = NoirWidgetHostView(activity)
+            val card = LinearLayout(activity).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(40, 30, 40, 30)
+                background = GradientDrawable().apply { cornerRadius = 40f; setColor(Color.rgb(45, 45, 52)) }
+                addView(TextView(activity).apply {
+                    text = "Задачи"; setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f); setTextColor(Color.rgb(138, 180, 248))
                 })
+                listOf("○  Купи хляб", "○  Обади се в банката").forEach {
+                    addView(TextView(activity).apply { text = it; setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f); setTextColor(Color.WHITE) })
+                }
+                addView(TextView(activity).apply {
+                    text = "  + Нова  "; setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f); setTextColor(Color.BLACK)
+                    background = GradientDrawable().apply { cornerRadius = 30f; setColor(Color.rgb(138, 180, 248)) }
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             }
+            host.addView(card, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            host.measure(View.MeasureSpec.makeMeasureSpec(700, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(360, View.MeasureSpec.EXACTLY))
+            host.layout(0, 0, 700, 360)
+            if (clear) host.clearBackground()
+            return host
         }
-        val cases = listOf(
-            true to Constants.SystemWidgetStyle.ORIGINAL, true to Constants.SystemWidgetStyle.TRANSPARENT_INVERTED,
-            false to Constants.SystemWidgetStyle.ORIGINAL, false to Constants.SystemWidgetStyle.TRANSPARENT,
-        )
-        val w = 700; val h = 330
-        val out = Bitmap.createBitmap(w * 2 + 60, h * 2 + 60, Bitmap.Config.ARGB_8888)
+        val before = widget(false)
+        val after = widget(true)
+        val card = after.getChildAt(0) as LinearLayout
+        org.junit.Assert.assertNull("card background removed", card.background)
+        org.junit.Assert.assertNotNull("button keeps its own background", card.getChildAt(3).background)
+        assertEquals(Color.rgb(138, 180, 248), (card.getChildAt(0) as TextView).currentTextColor)
+
+        val out = Bitmap.createBitmap(1460, 400, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out).apply { drawColor(Color.BLACK) }
-        cases.forEachIndexed { i, (light, style) ->
-            val v = card(light)
-            v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
-            v.layout(0, 0, w, h)
-            val layer = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-            v.draw(Canvas(layer))
-            canvas.drawBitmap(layer, (20 + (i % 2) * (w + 20)).toFloat(), (20 + (i / 2) * (h + 20)).toFloat(), HomeWidgets.colorFilterPaint(style))
+        listOf(before, after).forEachIndexed { i, v ->
+            canvas.save(); canvas.translate(20f + i * 720f, 20f); v.draw(canvas); canvas.restore()
         }
         val dir = File(System.getProperty("screenshotDir") ?: "screenshots").apply { mkdirs() }
         File(dir, "widget_transparent_styles.png").outputStream().use { out.compress(Bitmap.CompressFormat.PNG, 100, it) }
