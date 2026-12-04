@@ -91,7 +91,7 @@ class HomeWidgets(
         const val MSTODO = "mstodo"
         val BUILT_IN = if (app.olauncher.BuildConfig.LITE) listOf(WEATHER, CALENDAR, GTASKS, MSTODO, ALARM, BATTERY, NOTE)
         else listOf(WEATHER, CALENDAR, GTASKS, MSTODO, MUSIC, ALARM, BATTERY, NOTE)
-        private const val MAX_TASKS = 6
+        private const val MAX_TASKS = 4
 
         fun systemWidgetId(id: String): Int? =
             if (id.startsWith(SYSTEM_PREFIX)) id.removePrefix(SYSTEM_PREFIX).toIntOrNull() else null
@@ -150,7 +150,11 @@ class HomeWidgets(
         this.gravity = gravity
         container.removeAllViews()
         textWidgets.clear()
-        for (id in prefs.widgets) {
+        for (stored in prefs.widgets) {
+            // Task widgets can be switched off without losing their place or sign-in
+            val members = stackMembers(stored).filter { prefs.tasksOnHome || (it != GTASKS && it != MSTODO) }
+            if (members.isEmpty()) continue
+            val id = stackOf(members)
             if (isStack(id)) {
                 buildStack(id, container)?.let { container.addView(it) }
                 continue
@@ -287,28 +291,31 @@ class HomeWidgets(
         layout.removeAllViews()
         layout.visibility = View.VISIBLE
         fun tappable(view: TextView, onTap: () -> Unit) = view.apply { setOnTouchListener(listener.touchListener(this, onTap)) }
+        // Smaller than the other widgets: tasks sit quietly between the clock and the apps
+        val dateSize = context.resources.getDimension(R.dimen.date_size)
+        fun small(view: TextView, factor: Float) = view.apply { setTextSize(TypedValue.COMPLEX_UNIT_PX, dateSize * factor) }
 
         if (!store.signedIn(provider)) {
             val needsClientId = provider == app.olauncher.tasks.TaskProvider.MICROSOFT && store.msClientId.isBlank()
-            layout.addView(tappable(secondaryText(
+            layout.addView(tappable(small(secondaryText(
                 "$name  ·  " + context.getString(if (needsClientId) R.string.tasks_needs_setup else R.string.tasks_tap_to_sign_in)
-            )) { listener.onTaskAction(TaskAction.SignIn(provider)) })
+            ), 0.75f)) { listener.onTaskAction(TaskAction.SignIn(provider)) })
             return
         }
         val snapshot = store.cache(provider)
         // Header: list name, tap for the next list
         val title = snapshot?.listTitle ?: name
-        layout.addView(tappable(secondaryText(if ((snapshot?.lists?.size ?: 0) > 1) "$title  ›" else title).apply {
-            setPadding(0, 2.dpToPx(), 0, 6.dpToPx())
+        layout.addView(tappable(small(secondaryText(if ((snapshot?.lists?.size ?: 0) > 1) "$title  ›" else title), 0.7f).apply {
+            setPadding(0, 0, 0, 3.dpToPx())
         }) { listener.onTaskAction(TaskAction.NextList(provider)) })
 
         if (snapshot == null) {
             layout.addView(secondaryText(context.getString(R.string.weather_loading).substringAfter("· ")))
             return
         }
-        if (snapshot.tasks.isEmpty()) layout.addView(secondaryText(context.getString(R.string.tasks_all_done)))
+        if (snapshot.tasks.isEmpty()) layout.addView(small(secondaryText(context.getString(R.string.tasks_all_done)), 0.75f))
         snapshot.tasks.take(MAX_TASKS).forEach { task ->
-            val row = primaryText(task.title + if (task.recurring) "  ↻" else "").apply {
+            val row = small(primaryText(task.title + if (task.recurring) "  ↻" else ""), 0.85f).apply {
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 val ring = taskCircle(filled = false)
@@ -318,8 +325,8 @@ class HomeWidgets(
                 // The circle sits on the outer edge, next to the text
                 if (endSide) setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, ring, null)
                 else setCompoundDrawablesRelativeWithIntrinsicBounds(ring, null, null, null)
-                compoundDrawablePadding = 10.dpToPx()
-                setPadding(0, 5.dpToPx(), 0, 5.dpToPx())
+                compoundDrawablePadding = 8.dpToPx()
+                setPadding(0, 3.dpToPx(), 0, 3.dpToPx())
             }
             tappable(row) {
                 // Tick, strike through and fade out, then tell the server
@@ -334,11 +341,11 @@ class HomeWidgets(
             }
             layout.addView(row)
         }
-        if (snapshot.tasks.size > MAX_TASKS) layout.addView(tappable(secondaryText(
+        if (snapshot.tasks.size > MAX_TASKS) layout.addView(tappable(small(secondaryText(
             context.getString(R.string.tasks_more, snapshot.tasks.size - MAX_TASKS)
-        )) { listener.onTaskAction(TaskAction.OpenApp(provider)) })
-        layout.addView(tappable(secondaryText(context.getString(R.string.tasks_add)).apply {
-            setPadding(0, 6.dpToPx(), 0, 2.dpToPx())
+        ), 0.7f)) { listener.onTaskAction(TaskAction.OpenApp(provider)) })
+        layout.addView(tappable(small(secondaryText(context.getString(R.string.tasks_add)), 0.7f).apply {
+            setPadding(0, 4.dpToPx(), 0, 0)
         }) { listener.onTaskAction(TaskAction.Add(provider)) })
     }
 
@@ -348,7 +355,7 @@ class HomeWidgets(
         val color = context.getColorFromAttr(R.attr.primaryColor)
         setStroke((1.3f * context.resources.displayMetrics.density).toInt().coerceAtLeast(1), color)
         setColor(if (filled) color else android.graphics.Color.TRANSPARENT)
-        val size = 13.dpToPx()
+        val size = 10.dpToPx()
         setSize(size, size)
         setBounds(0, 0, size, size)
     }

@@ -305,4 +305,5 @@
     <string name="preview_task_list">Моите задачи  ›</string>
     <string name="preview_task_1">Купи хляб</string>
     <string name="preview_task_2">Обади се в банката</string>
+    <string name="tasks_on_home">Задачи на началния екран</string>
 </resources>

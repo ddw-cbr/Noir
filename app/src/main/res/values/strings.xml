@@ -326,4 +326,5 @@
     <string name="preview_task_list">My tasks  ›</string>
     <string name="preview_task_1">Buy bread</string>
     <string name="preview_task_2">Call the bank</string>
+    <string name="tasks_on_home">Tasks on home screen</string>
 </resources>

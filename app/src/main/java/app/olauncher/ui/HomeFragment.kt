@@ -102,6 +102,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
         createHomeAppViews()
         createIconAppViews()
+        // Keep the top widgets centred whenever anything moves (apps added, widgets refreshed…)
+        val reposition = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> positionTopWidgets() }
+        binding.homeColumn.addOnLayoutChangeListener(reposition)
+        binding.widgetsTop.addOnLayoutChangeListener(reposition)
         initObservers()
         setHomeAlignment(prefs.homeAlignment)
         initSwipeTouchListener()
@@ -265,6 +269,23 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         other.visibility = View.GONE
         widgets.build(target, prefs.homeAlignment)
         if (isResumed) widgets.start()
+        binding.widgetsTop.post { positionTopWidgets() }
+    }
+
+    /** Puts the top widgets in the middle of the space between the date and the first app */
+    private fun positionTopWidgets() {
+        val b = _binding ?: return
+        val widgets = b.widgetsTop
+        if (widgets.visibility != View.VISIBLE || widgets.height == 0) return
+        val root = b.mainLayout
+        fun topIn(v: View): Int = android.graphics.Rect().also { v.getDrawingRect(it); root.offsetDescendantRectToMyCoords(v, it) }.top
+        fun bottomIn(v: View): Int = android.graphics.Rect().also { v.getDrawingRect(it); root.offsetDescendantRectToMyCoords(v, it) }.bottom
+        val above = if (b.dateTimeLayout.visibility == View.VISIBLE) bottomIn(b.dateTimeLayout) else b.homeColumn.paddingTop
+        val firstApp = (homeAppViews + iconAppViews).filter { it.visibility == View.VISIBLE && it.isShown }.minOfOrNull { topIn(it) }
+        val below = firstApp ?: (topIn(b.appsRow) + b.appsRow.height / 2)
+        val gap = 12.dpToPx()
+        val free = below - above - widgets.height
+        widgets.translationY = (above + maxOf(free / 2, gap)).toFloat()
     }
 
     private fun openWidgetSettings() {

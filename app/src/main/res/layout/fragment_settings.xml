@@ -520,6 +520,34 @@
                         android:layout_marginEnd="16dp"
                         android:layout_weight="1"
                         android:paddingVertical="8dp"
+                        android:text="@string/tasks_on_home"
+                        android:textColor="?attr/primaryColor" />
+
+                    <TextView
+                        android:id="@+id/tasksOnHome"
+                        style="@style/TextSmallBold"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="middle"
+                        android:maxWidth="180dp"
+                        android:maxLines="1"
+                        android:padding="8dp"
+                        android:text="@string/on" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        style="@style/TextSmall"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_marginEnd="16dp"
+                        android:layout_weight="1"
+                        android:paddingVertical="8dp"
                         android:text="@string/widget_google_tasks"
                         android:textColor="?attr/primaryColor" />
 

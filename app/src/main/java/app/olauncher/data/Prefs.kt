@@ -679,6 +679,10 @@ class Prefs(context: Context) {
         get() = prefs.getBoolean("DRAWER_ALPHABET", true)
         set(value) = prefs.edit { putBoolean("DRAWER_ALPHABET", value) }
 
+    var tasksOnHome: Boolean
+        get() = prefs.getBoolean("TASKS_ON_HOME", true)
+        set(value) = prefs.edit { putBoolean("TASKS_ON_HOME", value) }
+
     var breatheWhenCharging: Boolean
         get() = prefs.getBoolean("BREATHE_WHEN_CHARGING", true)
         set(value) = prefs.edit { putBoolean("BREATHE_WHEN_CHARGING", value) }

@@ -189,6 +189,11 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                     requireContext().showToast(R.string.crash_copied, Toast.LENGTH_LONG)
                 }
             }
+            R.id.tasksOnHome -> {
+                prefs.tasksOnHome = !prefs.tasksOnHome
+                populateTaskAccounts()
+                viewModel.refreshWidgets()
+            }
             R.id.googleTasksAccount -> toggleTaskAccount(app.olauncher.tasks.TaskProvider.GOOGLE)
             R.id.msTodoAccount -> toggleTaskAccount(app.olauncher.tasks.TaskProvider.MICROSOFT)
             R.id.msClientId -> requireContext().showInputDialog(
@@ -265,6 +270,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.breathe.setOnClickListener(this)
         binding.exportSettings.setOnClickListener(this)
         binding.googleTasksAccount.setOnClickListener(this)
+        binding.tasksOnHome.setOnClickListener(this)
         binding.msTodoAccount.setOnClickListener(this)
         binding.msClientId.setOnClickListener(this)
         binding.crashReport.setOnClickListener(this)
@@ -754,6 +760,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     private fun populateTaskAccounts() {
         val store = app.olauncher.tasks.AccountsStore(requireContext())
+        binding.tasksOnHome.text = getString(if (prefs.tasksOnHome) R.string.on else R.string.off)
         binding.googleTasksAccount.text = getString(if (store.googleSignedIn) R.string.tasks_sign_out else R.string.tasks_sign_in)
         binding.msTodoAccount.text = getString(if (store.signedIn(app.olauncher.tasks.TaskProvider.MICROSOFT)) R.string.tasks_sign_out else R.string.tasks_sign_in)
         binding.msClientId.text = store.msClientId.ifBlank { getString(R.string.not_set) }
