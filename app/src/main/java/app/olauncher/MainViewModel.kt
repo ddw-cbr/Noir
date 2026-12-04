@@ -76,6 +76,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             saveHomeApp(appModel, homePosition)
             return
         }
+        val dockPosition = Constants.dockAppPosition(flag)
+        if (dockPosition > 0) {
+            saveHomeApp(appModel, Constants.DOCK_SLOT_OFFSET + dockPosition)
+            return
+        }
         val iconPosition = Constants.iconAppPosition(flag)
         if (iconPosition > 0) {
             saveHomeApp(appModel, Constants.ICON_SLOT_OFFSET + iconPosition)

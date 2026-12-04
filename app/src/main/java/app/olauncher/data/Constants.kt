@@ -81,6 +81,15 @@ object Constants {
     fun iconAppPosition(flag: Int) =
         if (flag in (FLAG_SET_ICON_APP_BASE + 1)..(FLAG_SET_ICON_APP_BASE + MAX_ICON_APPS)) flag - FLAG_SET_ICON_APP_BASE else -1
 
+    // Bottom dock: up to 2 rows of 5 small icons, slots DOCK_SLOT_OFFSET + 1.., flags 501..
+    const val MAX_DOCK_APPS = 10
+    const val DOCK_COLUMNS = 5
+    const val DOCK_SLOT_OFFSET = 150
+    private const val FLAG_SET_DOCK_APP_BASE = 500
+    fun dockAppFlag(position: Int) = FLAG_SET_DOCK_APP_BASE + position
+    fun dockAppPosition(flag: Int) =
+        if (flag in (FLAG_SET_DOCK_APP_BASE + 1)..(FLAG_SET_DOCK_APP_BASE + MAX_DOCK_APPS)) flag - FLAG_SET_DOCK_APP_BASE else -1
+
     fun homeAppPosition(flag: Int) =
         if (flag in (FLAG_SET_HOME_APP_BASE + 1)..(FLAG_SET_HOME_APP_BASE + MAX_HOME_APPS)) flag - FLAG_SET_HOME_APP_BASE else -1
 

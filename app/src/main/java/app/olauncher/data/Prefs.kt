@@ -671,6 +671,14 @@ class Prefs(context: Context) {
         get() = prefs.getBoolean("ICON_COLUMN_ENABLED", true)
         set(value) = prefs.edit { putBoolean("ICON_COLUMN_ENABLED", value) }
 
+    var dockEnabled: Boolean
+        get() = prefs.getBoolean("DOCK_ENABLED", true)
+        set(value) = prefs.edit { putBoolean("DOCK_ENABLED", value) }
+
+    var dockAppsNum: Int
+        get() = prefs.getInt("DOCK_APPS_NUM", 0)
+        set(value) = prefs.edit { putInt("DOCK_APPS_NUM", value) }
+
     var iconAppsNum: Int
         get() = prefs.getInt("ICON_APPS_NUM", 0)
         set(value) = prefs.edit { putInt("ICON_APPS_NUM", value) }

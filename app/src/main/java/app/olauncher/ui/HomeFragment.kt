@@ -77,6 +77,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private val homeAppViews = mutableListOf<TextView>()
     private val iconAppViews = mutableListOf<android.widget.ImageView>()
+    private val dockViews = mutableListOf<android.widget.ImageView>()
     private var homeWidgets: HomeWidgets? = null
 
     private var batteryReceiver: android.content.BroadcastReceiver? = null
@@ -161,6 +162,77 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             view.visibility = View.GONE
             binding.iconAppsLayout.addView(view)
             iconAppViews.add(view)
+        }
+    }
+
+    // ---------- Bottom dock ----------
+
+    private fun populateDock() {
+        val b = _binding ?: return
+        val count = if (prefs.dockEnabled) prefs.dockAppsNum.coerceIn(0, Constants.MAX_DOCK_APPS) else 0
+        b.dockLayout.removeAllViews()
+        dockViews.clear()
+        b.dockLayout.isVisible = count > 0
+        if (count == 0) return
+        val cell = 52.dpToPx()
+        val pad = 14.dpToPx()
+        (1..count).chunked(Constants.DOCK_COLUMNS).forEach { rowPositions ->
+            val row = LinearLayout(requireContext()).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_HORIZONTAL
+            }
+            rowPositions.forEach { position ->
+                val slot = Constants.DOCK_SLOT_OFFSET + position
+                val name = prefs.getAppName(slot)
+                val packageName = prefs.getAppPackage(slot)
+                val exists = name.isNotEmpty() && slotExists(
+                    packageName, prefs.getAppUser(slot), prefs.getIsShortcut(slot), prefs.getShortcutId(slot)
+                )
+                if (!exists && name.isNotEmpty()) prefs.clearHomeApp(slot)
+                val icon = android.widget.ImageView(requireContext()).apply {
+                    id = View.generateViewId()
+                    tag = slot.toString() // tapping launches like any home slot
+                    setPadding(pad, pad, pad, pad)
+                    scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                    contentDescription = if (exists) name else getString(R.string.long_press_to_select_app)
+                    setImageDrawable(
+                        if (exists) app.olauncher.helper.IconPack.icon(requireContext(), packageName, name)
+                        else app.olauncher.helper.IconPack.emptySlot(requireContext())
+                    )
+                    setOnTouchListener(object : ViewSwipeTouchListener(requireContext(), this) {
+                        override fun onSwipeLeft() = performGesture(Constants.Gesture.LEFT)
+                        override fun onSwipeRight() = performGesture(Constants.Gesture.RIGHT)
+                        override fun onSwipeUp() = performGesture(Constants.Gesture.UP)
+                        override fun onSwipeDown() = performGesture(Constants.Gesture.DOWN)
+                        override fun onClick(view: View) {
+                            if (exists) homeAppClicked(slot) else showDockMenu(position)
+                        }
+
+                        override fun onLongClick(view: View) = showDockMenu(position)
+                    })
+                }
+                row.addView(icon, LinearLayout.LayoutParams(cell, cell))
+                dockViews += icon
+            }
+            b.dockLayout.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+    }
+
+    private fun showDockMenu(position: Int) {
+        val slot = Constants.DOCK_SLOT_OFFSET + position
+        if (prefs.getAppName(slot).isEmpty()) {
+            showAppList(Constants.dockAppFlag(position), rename = false, includeHiddenApps = true)
+            return
+        }
+        requireContext().showChoiceDialog(
+            R.string.app,
+            listOf(getString(R.string.change_app), getString(R.string.remove))
+        ) { choice ->
+            if (choice == 0) showAppList(Constants.dockAppFlag(position), rename = false, includeHiddenApps = true)
+            else {
+                prefs.clearHomeApp(slot)
+                populateDock()
+            }
         }
     }
 
@@ -680,6 +752,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             populateScreenTime()
 
         populateIconApps()
+        populateDock()
         val homeAppsNum = prefs.homeAppsNum.coerceAtMost(Constants.MAX_HOME_APPS)
         for (position in 1..homeAppsNum) {
             val view = homeAppViews[position - 1]

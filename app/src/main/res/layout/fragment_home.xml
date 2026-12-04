@@ -101,6 +101,15 @@
             android:layout_marginTop="8dp"
             android:orientation="vertical"
             android:visibility="gone" />
+
+        <!-- Bottom dock: up to 2 rows of 5 small icons, filled in from code -->
+        <LinearLayout
+            android:id="@+id/dockLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical"
+            android:visibility="gone" />
     </LinearLayout>
 
     <!-- Widgets above the apps: a layer centred from code between the date and the apps,

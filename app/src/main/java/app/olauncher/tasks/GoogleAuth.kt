@@ -23,12 +23,16 @@ object GoogleAuth {
     /** A readable reason for a failed sign-in, from Google's status code */
     fun describe(context: Context, error: Throwable?): String {
         val code = (error as? com.google.android.gms.common.api.ApiException)?.statusCode
-        val reason = when (code) {
+        val unregistered = error?.message?.contains("UNREGISTERED_ON_API_CONSOLE") == true
+        val reason = when {
+            unregistered -> context.getString(app.olauncher.R.string.google_error_developer)
+            else -> when (code) {
             10 -> context.getString(app.olauncher.R.string.google_error_developer)
             12501, 16 -> context.getString(app.olauncher.R.string.google_error_cancelled)
             7 -> context.getString(app.olauncher.R.string.tasks_offline)
             null -> error?.message ?: context.getString(app.olauncher.R.string.google_error_unknown)
             else -> error.message ?: ""
+            }
         }
         return if (code != null) "$reason\n\n(Google: $code)" else reason
     }

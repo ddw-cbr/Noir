@@ -309,4 +309,7 @@
     <string name="google_error_developer">Google не разпознава Noir. Проверете Android клиента в Google Cloud: пакет app.noir.launcher и SHA-1 F3:FD:51:7C:00:DE:13:49:0A:D5:B7:DA:CE:89:4D:44:F5:CD:7D:DF. Проверете също дали Tasks API е включен и дали вашият Gmail е тестов потребител. Промените понякога влизат в сила след няколко минути.</string>
     <string name="google_error_cancelled">Влизането беше затворено или Google го блокира. Ако видяхте „Access blocked“, добавете своя Gmail като тестов потребител в Google Cloud (Audience) или публикувайте приложението.</string>
     <string name="google_error_unknown">Google не даде достъп.</string>
+    <string name="dock">Иконки долу</string>
+    <string name="dock_apps">Брой иконки долу</string>
+    <string name="dock_off_hint">Първо включете иконките долу</string>
 </resources>

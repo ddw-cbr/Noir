@@ -149,6 +149,19 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             // R.id.homeButtonRecents -> toggleHomeButtonRecents()
             R.id.autoShowKeyboard -> toggleKeyboardText()
             R.id.homeAppsNum -> showHomeAppsNumMenu(view)
+            R.id.dock -> {
+                prefs.dockEnabled = !prefs.dockEnabled
+                populateIconColumn()
+                viewModel.refreshHome(true)
+            }
+            R.id.dockAppsNum -> if (!prefs.dockEnabled) requireContext().showToast(R.string.dock_off_hint)
+            else view.showPopupMenu(
+                configure = { menu -> for (n in 0..Constants.MAX_DOCK_APPS) menu.add(Menu.NONE, n, n, n.toString()) }
+            ) { item ->
+                prefs.dockAppsNum = item.itemId
+                populateIconColumn()
+                viewModel.refreshHome(true)
+            }
             R.id.iconColumn -> {
                 prefs.iconColumnEnabled = !prefs.iconColumnEnabled
                 populateIconColumn()
@@ -253,6 +266,8 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.homeAppsNum.setOnClickListener(this)
         binding.iconAppsNum.setOnClickListener(this)
         binding.iconColumn.setOnClickListener(this)
+        binding.dock.setOnClickListener(this)
+        binding.dockAppsNum.setOnClickListener(this)
         binding.screenTimeOnOff.setOnClickListener(this)
         binding.alignment.setOnClickListener(this)
         binding.statusBar.setOnClickListener(this)
@@ -751,6 +766,9 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.iconColumn.text = getString(if (prefs.iconColumnEnabled) R.string.on else R.string.off)
         binding.iconAppsNum.text = prefs.iconAppsNum.toString()
         binding.iconAppsNum.alpha = if (prefs.iconColumnEnabled) 1f else 0.4f
+        binding.dock.text = getString(if (prefs.dockEnabled) R.string.on else R.string.off)
+        binding.dockAppsNum.text = prefs.dockAppsNum.toString()
+        binding.dockAppsNum.alpha = if (prefs.dockEnabled) 1f else 0.4f
     }
 
     private fun populateCrashReport() {

@@ -354,7 +354,7 @@ class AppDrawerFragment : BaseFragment() {
         val apps = currentAppList ?: return
         // Folders can't go inside folders or stand in for the clock, calendar, screen time or weather app
         val foldersAllowed = flag == Constants.FLAG_LAUNCH_APP || Constants.homeAppPosition(flag) > 0 ||
-                Constants.iconAppPosition(flag) > 0 ||
+                Constants.iconAppPosition(flag) > 0 || Constants.dockAppPosition(flag) > 0 ||
                 flag in listOf(
                     Constants.FLAG_SET_SWIPE_LEFT_APP, Constants.FLAG_SET_SWIPE_RIGHT_APP,
                     Constants.FLAG_SET_SWIPE_UP_APP, Constants.FLAG_SET_SWIPE_DOWN_APP, Constants.FLAG_SET_DOUBLE_TAP_APP
