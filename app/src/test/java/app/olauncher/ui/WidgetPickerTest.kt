@@ -66,6 +66,22 @@ class WidgetPickerTest {
         activity.findNavController(R.id.nav_host_fragment).navigate(R.id.widgetPickerFragment)
         looper.idleFor(Duration.ofSeconds(2))
 
+        // Searching keeps only matching widgets
+        val search = (activity.findViewById<android.view.ViewGroup>(R.id.content)).getChildAt(2) as android.widget.EditText
+        search.setText("Карта")
+        looper.idleFor(Duration.ofMillis(300))
+        val items = activity.findViewById<android.view.ViewGroup>(R.id.items)
+        fun texts(v: View): List<String> = when (v) {
+            is android.widget.TextView -> listOf(v.text.toString())
+            is android.view.ViewGroup -> (0 until v.childCount).flatMap { texts(v.getChildAt(it)) }
+            else -> emptyList()
+        }
+        val shown = texts(items)
+        assertTrue("Карта shown: $shown", "Карта" in shown)
+        assertTrue("Задачи hidden: $shown", "Задачи" !in shown)
+        search.setText("")
+        looper.idleFor(Duration.ofMillis(300))
+
         val content = activity.findViewById<View>(R.id.content)
         val width = activity.window.decorView.width
         content.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))

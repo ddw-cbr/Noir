@@ -34,6 +34,36 @@ import java.text.Collator
 class WidgetPickerFragment : ListFragmentBase() {
 
     private val previewHeight get() = 120.dpToPx()
+    private var query = ""
+
+    override fun onViewCreated(view: View, savedInstanceState: android.os.Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        // Search field under the title; it stays while the list below is rebuilt
+        val search = android.widget.EditText(requireContext(), null, 0, R.style.TextSmall).apply {
+            hint = getString(R.string.widget_search_hint)
+            setHintTextColor(requireContext().getColorFromAttr(R.attr.primaryColorTrans50))
+            setTextColor(requireContext().getColorFromAttr(R.attr.primaryColor))
+            backgroundTintList = android.content.res.ColorStateList.valueOf(requireContext().getColorFromAttr(R.attr.primaryColorTrans50))
+            isSingleLine = true
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+            importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+            FontManager.apply(this, prefs)
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                override fun afterTextChanged(s: android.text.Editable?) {
+                    query = s?.toString()?.trim().orEmpty()
+                    render()
+                }
+            })
+        }
+        binding.content.addView(search, 2, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = 16.dpToPx()
+        })
+    }
+
+    private fun matches(vararg texts: String) =
+        query.isBlank() || texts.any { app.olauncher.helper.appLabelMatches(it, query) || it.contains(query, ignoreCase = true) }
 
     override fun render() {
         clear()
@@ -41,6 +71,7 @@ class WidgetPickerFragment : ListFragmentBase() {
 
         // ---- Noir's own widgets
         val ownAvailable = HomeWidgets.BUILT_IN.filterNot { it in HomeWidgets.allMembers(prefs.widgets) }
+            .filter { matches("Noir", HomeWidgets.label(requireContext(), it)) }
         if (ownAvailable.isNotEmpty()) {
             sectionHeader("Noir", null)
             addCards(ownAvailable.map { id ->
@@ -57,6 +88,9 @@ class WidgetPickerFragment : ListFragmentBase() {
             .filter { it.profile == Process.myUserHandle() }
         val byApp = providers.groupBy { it.provider.packageName }
             .map { (pkg, infos) -> Triple(pkg, appLabel(pkg), infos) }
+            // A matching app shows all its widgets; otherwise only the widgets whose name matches
+            .map { (pkg, app, infos) -> Triple(pkg, app, if (matches(app)) infos else infos.filter { matches(it.loadLabel(pm).orEmpty()) }) }
+            .filter { it.third.isNotEmpty() }
             .sortedWith(compareBy(collator) { it.second })
         byApp.forEach { (pkg, app, infos) ->
             sectionHeader(app, runCatching { pm.getApplicationIcon(pkg) }.getOrNull())
@@ -67,7 +101,8 @@ class WidgetPickerFragment : ListFragmentBase() {
                 }
             })
         }
-        if (ownAvailable.isEmpty() && byApp.isEmpty()) binding.items.addView(text(getString(R.string.no_widgets), dim = true))
+        if (ownAvailable.isEmpty() && byApp.isEmpty())
+            binding.items.addView(text(getString(if (query.isBlank()) R.string.no_widgets else R.string.no_results), dim = true))
     }
 
     private class Card(val title: String, val subtitle: String, val preview: (FrameLayout) -> Unit, val onPick: () -> Unit)

@@ -337,4 +337,5 @@
     <string name="opacity">Whole widget opacity</string>
     <string name="all_widgets">All widgets…</string>
     <string name="widget_background">Background</string>
+    <string name="widget_search_hint">Search widgets</string>
 </resources>

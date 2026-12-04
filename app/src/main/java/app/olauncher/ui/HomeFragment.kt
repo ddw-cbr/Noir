@@ -346,20 +346,25 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         binding.widgetsTop.post { positionTopWidgets() }
     }
 
-    /** Puts the top widgets in the middle of the space between the date and the first app */
+    /**
+     * The top widgets are part of the column, so a big widget pushes the apps down.
+     * When there is room to spare, the widget is moved to the middle between the date and the first app.
+     */
     private fun positionTopWidgets() {
         val b = _binding ?: return
         val widgets = b.widgetsTop
         if (widgets.visibility != View.VISIBLE || widgets.height == 0) return
         val root = b.mainLayout
-        fun topIn(v: View): Int = android.graphics.Rect().also { v.getDrawingRect(it); root.offsetDescendantRectToMyCoords(v, it) }.top
-        fun bottomIn(v: View): Int = android.graphics.Rect().also { v.getDrawingRect(it); root.offsetDescendantRectToMyCoords(v, it) }.bottom
-        val above = if (b.dateTimeLayout.visibility == View.VISIBLE) bottomIn(b.dateTimeLayout) else b.homeColumn.paddingTop
-        val firstApp = (homeAppViews + iconAppViews).filter { it.visibility == View.VISIBLE && it.isShown }.minOfOrNull { topIn(it) }
-        val below = firstApp ?: (topIn(b.appsRow) + b.appsRow.height / 2)
-        val gap = 12.dpToPx()
-        val free = below - above - widgets.height
-        widgets.translationY = (above + maxOf(free / 2, gap)).toFloat()
+        fun rect(v: View) = android.graphics.Rect().also { v.getDrawingRect(it); root.offsetDescendantRectToMyCoords(v, it) }
+        val firstApp = (homeAppViews + iconAppViews).filter { it.visibility == View.VISIBLE && it.isShown }.minOfOrNull { rect(it).top }
+            ?: return run { widgets.translationY = 0f }
+        // Where the widget sits in the flow (without translation) and the free space below it
+        val widgetTop = rect(widgets).top // layout position; the rect doesn't include translationY
+        val widgetBottom = widgetTop + widgets.height
+        val free = firstApp - widgetBottom
+        val above = widgetTop - (if (b.dateTimeLayout.visibility == View.VISIBLE) rect(b.dateTimeLayout).bottom else b.homeColumn.paddingTop)
+        // Move down so the gap above equals the gap below; never up, never into the apps
+        widgets.translationY = ((free - above) / 2f).coerceIn(0f, maxOf(0, free).toFloat())
     }
 
     /** Long press on a widget: style, transparency, size, order, stack, remove */
