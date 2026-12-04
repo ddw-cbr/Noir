@@ -17,22 +17,24 @@ class NoirWidgetHost(context: Context, hostId: Int) : AppWidgetHost(context, hos
 
 class NoirWidgetHostView(context: Context) : AppWidgetHostView(context) {
 
-    /** When on, background layers are removed after every update of the widget */
-    var transparentBackground = false
+    /** How visible the widget's background layers are, 0..100 %; applied again after every update */
+    var backgroundPercent = 100
         set(value) {
-            field = value
-            if (value) post { clearBackground() }
+            field = value.coerceIn(0, 100)
+            post { clearBackground() }
         }
+
+    private val adjusted get() = backgroundPercent < 100
 
     override fun updateAppWidget(remoteViews: RemoteViews?) {
         super.updateAppWidget(remoteViews)
-        if (transparentBackground) post { clearBackground() }
+        if (adjusted) post { clearBackground() }
     }
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
         super.onLayout(changed, left, top, right, bottom)
         // Some widgets draw their content late; catch backgrounds that appear afterwards
-        if (transparentBackground && changed) post { clearBackground() }
+        if (adjusted && changed) post { clearBackground() }
     }
 
     /**
@@ -43,14 +45,13 @@ class NoirWidgetHostView(context: Context) : AppWidgetHostView(context) {
     fun clearBackground() {
         val area = width.toLong() * height
         if (area <= 0) return
+        val alpha = backgroundPercent * 255 / 100
         fun covers(v: View) = v.width.toLong() * v.height >= area * 0.8
         fun walk(v: View, depth: Int) {
             val isSystemBackground = v.id == android.R.id.background
-            if (isSystemBackground || v is ViewGroup || covers(v)) {
-                if (v.background != null && (v is ViewGroup || covers(v) || isSystemBackground)) v.background = null
-            }
-            if (v is ImageView && covers(v) && v.contentDescription.isNullOrEmpty()) v.imageAlpha = 0
-            if (isSystemBackground && v !is ViewGroup) v.visibility = View.INVISIBLE
+            // Only background layers change; text, icons and buttons keep their look
+            if (v.background != null && (v is ViewGroup || covers(v) || isSystemBackground)) v.background.mutate().alpha = alpha
+            if (v is ImageView && covers(v) && v.contentDescription.isNullOrEmpty()) v.imageAlpha = alpha
             if (v is ViewGroup && depth < 6) for (i in 0 until v.childCount) walk(v.getChildAt(i), depth + 1)
         }
         for (i in 0 until childCount) walk(getChildAt(i), 0)

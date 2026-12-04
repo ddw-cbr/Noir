@@ -67,7 +67,7 @@ class WidgetOptionsTest {
     @Test
     fun transparentBackgroundKeepsContent() {
         val activity = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
-        fun widget(clear: Boolean): NoirWidgetHostView {
+        fun widget(percent: Int): NoirWidgetHostView {
             val host = NoirWidgetHostView(activity)
             val card = LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
@@ -87,19 +87,22 @@ class WidgetOptionsTest {
             host.addView(card, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             host.measure(View.MeasureSpec.makeMeasureSpec(700, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(360, View.MeasureSpec.EXACTLY))
             host.layout(0, 0, 700, 360)
-            if (clear) host.clearBackground()
+            host.backgroundPercent = percent
+            host.clearBackground()
             return host
         }
-        val before = widget(false)
-        val after = widget(true)
-        val card = after.getChildAt(0) as LinearLayout
-        org.junit.Assert.assertNull("card background removed", card.background)
-        org.junit.Assert.assertNotNull("button keeps its own background", card.getChildAt(3).background)
+        val full = widget(100)
+        val half = widget(50)
+        val clear = widget(0)
+        val card = clear.getChildAt(0) as LinearLayout
+        assertEquals("card background fully clear", 0, card.background.alpha)
+        assertEquals(127, (half.getChildAt(0) as LinearLayout).background.alpha)
+        assertEquals("button keeps its own background", 255, card.getChildAt(3).background.alpha)
         assertEquals(Color.rgb(138, 180, 248), (card.getChildAt(0) as TextView).currentTextColor)
 
-        val out = Bitmap.createBitmap(1460, 400, Bitmap.Config.ARGB_8888)
+        val out = Bitmap.createBitmap(2180, 400, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out).apply { drawColor(Color.BLACK) }
-        listOf(before, after).forEachIndexed { i, v ->
+        listOf(full, half, clear).forEachIndexed { i, v ->
             canvas.save(); canvas.translate(20f + i * 720f, 20f); v.draw(canvas); canvas.restore()
         }
         val dir = File(System.getProperty("screenshotDir") ?: "screenshots").apply { mkdirs() }

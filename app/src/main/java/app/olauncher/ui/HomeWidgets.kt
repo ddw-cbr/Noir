@@ -399,8 +399,10 @@ class HomeWidgets(
             colorFilterPaint(style)?.let {
                 hostView.setLayerType(View.LAYER_TYPE_HARDWARE, it)
             }
-            (hostView as? NoirWidgetHostView)?.transparentBackground =
-                style == Constants.SystemWidgetStyle.TRANSPARENT || style == Constants.SystemWidgetStyle.TRANSPARENT_INVERTED
+            // Background visibility: the slider value, or 0 % for the older "transparent" style
+            val transparentStyle = style == Constants.SystemWidgetStyle.TRANSPARENT || style == Constants.SystemWidgetStyle.TRANSPARENT_INVERTED
+            val background = prefs.getWidgetBackground(SYSTEM_PREFIX + appWidgetId).takeIf { it >= 0 } ?: if (transparentStyle) 0 else 100
+            (hostView as? NoirWidgetHostView)?.backgroundPercent = background
             hostView.alpha = prefs.getWidgetOpacity(SYSTEM_PREFIX + appWidgetId) / 100f
             // The widget only knows taps; the frame around it notices a long press
             val params = hostView.layoutParams

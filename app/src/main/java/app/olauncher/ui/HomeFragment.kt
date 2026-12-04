@@ -42,6 +42,7 @@ import app.olauncher.helper.openCallLog
 import app.olauncher.helper.openVideoCamera
 import app.olauncher.helper.showInputDialog
 import app.olauncher.helper.showChoiceDialog
+import app.olauncher.helper.showSliderDialog
 import app.olauncher.R
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
@@ -375,7 +376,6 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 Constants.SystemWidgetStyle.ORIGINAL to R.string.style_original,
                 Constants.SystemWidgetStyle.MONOCHROME to R.string.style_monochrome,
                 Constants.SystemWidgetStyle.MONOCHROME_INVERTED to R.string.style_inverted,
-                Constants.SystemWidgetStyle.TRANSPARENT to R.string.style_transparent,
             )
             val current = prefs.getSystemWidgetStyle(systemId).let {
                 if (it == Constants.SystemWidgetStyle.TRANSPARENT_INVERTED) Constants.SystemWidgetStyle.TRANSPARENT else it
@@ -384,11 +384,21 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 (if (style == current) "✓  " else "") + getString(label)
             }) { prefs.setSystemWidgetStyle(systemId, styles[it].first); done() }
         }
-        actions += getString(R.string.opacity) to {
-            val levels = listOf(100, 80, 60, 40)
-            val current = prefs.getWidgetOpacity(id)
-            context.showChoiceDialog(R.string.opacity, levels.map { (if (it == current) "✓  " else "") + "$it%" }) {
-                prefs.setWidgetOpacity(id, levels[it]); done()
+        if (systemId != null) {
+            val style = prefs.getSystemWidgetStyle(systemId)
+            val wasTransparent = style == Constants.SystemWidgetStyle.TRANSPARENT || style == Constants.SystemWidgetStyle.TRANSPARENT_INVERTED
+            val background = prefs.getWidgetBackground(id).takeIf { it >= 0 } ?: if (wasTransparent) 0 else 100
+            actions += "${getString(R.string.widget_background)}: $background%" to {
+                context.showSliderDialog(R.string.widget_background, background, 0, 100, 5) { value ->
+                    prefs.setWidgetBackground(id, value)
+                    if (wasTransparent) prefs.setSystemWidgetStyle(systemId, Constants.SystemWidgetStyle.ORIGINAL)
+                    done()
+                }
+            }
+        }
+        actions += "${getString(R.string.opacity)}: ${prefs.getWidgetOpacity(id)}%" to {
+            context.showSliderDialog(R.string.opacity, prefs.getWidgetOpacity(id), 10, 100, 5) { value ->
+                prefs.setWidgetOpacity(id, value); done()
             }
         }
         if (systemId != null) {

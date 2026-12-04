@@ -334,6 +334,7 @@
     <string name="dock_apps">Icons at the bottom: how many</string>
     <string name="dock_off_hint">Turn on the bottom icons first</string>
     <string name="style_transparent">Transparent background</string>
-    <string name="opacity">Opacity</string>
+    <string name="opacity">Whole widget opacity</string>
     <string name="all_widgets">All widgets…</string>
+    <string name="widget_background">Background</string>
 </resources>

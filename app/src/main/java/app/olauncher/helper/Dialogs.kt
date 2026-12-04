@@ -199,3 +199,51 @@ fun Context.showChoiceDialog(
     dialog.showRespectingStatusBar()
     return dialog
 }
+
+/** A dialog with a slider; [onChange] runs while sliding (for a live preview) and [onDone] once released */
+fun Context.showSliderDialog(
+    @StringRes title: Int,
+    value: Int,
+    min: Int,
+    max: Int,
+    step: Int,
+    onChange: (Int) -> Unit = {},
+    onDone: (Int) -> Unit,
+): OlDialog {
+    var current = value
+    val dialog = createDialog(title = title, action = app.olauncher.R.string.okay, onAction = { onDone(current) }) { container ->
+        val label = android.widget.TextView(container.context, null, 0, app.olauncher.R.style.TextLarge).apply {
+            text = "$value%"
+            gravity = Gravity.CENTER
+            FontManager.apply(this)
+        }
+        val bar = android.widget.SeekBar(container.context).apply {
+            this.max = (max - min) / step
+            progress = (value - min) / step
+            val white = android.content.res.ColorStateList.valueOf(android.graphics.Color.WHITE)
+            progressTintList = white
+            thumbTintList = white
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0x55FFFFFF)
+            setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: android.widget.SeekBar?, p: Int, fromUser: Boolean) {
+                    current = min + p * step
+                    label.text = "$current%"
+                    onChange(current)
+                }
+
+                override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
+                override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {}
+            })
+        }
+        android.widget.LinearLayout(container.context).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(0, 24.dpToPx(), 8.dpToPx(), 12.dpToPx())
+            addView(label)
+            addView(bar, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = 16.dpToPx()
+            })
+        }
+    }
+    dialog.showRespectingStatusBar()
+    return dialog
+}

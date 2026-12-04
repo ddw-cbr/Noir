@@ -6,6 +6,7 @@ import app.olauncher.R
 import app.olauncher.data.Constants
 import app.olauncher.helper.showChoiceDialog
 import app.olauncher.helper.showInputDialog
+import app.olauncher.helper.showSliderDialog
 
 /** Add, order, style and remove home screen widgets. */
 class WidgetsFragment : ListFragmentBase() {
@@ -72,8 +73,11 @@ class WidgetsFragment : ListFragmentBase() {
             actions += "${getString(R.string.style)}: ${getString(R.string.style_inverted)}" to {
                 setStyle(systemId, Constants.SystemWidgetStyle.MONOCHROME_INVERTED)
             }
-            actions += "${getString(R.string.style)}: ${getString(R.string.style_transparent)}" to {
-                setStyle(systemId, Constants.SystemWidgetStyle.TRANSPARENT)
+            actions += "${getString(R.string.widget_background)}: ${prefs.getWidgetBackground(id).takeIf { it >= 0 } ?: 100}%" to {
+                requireContext().showSliderDialog(R.string.widget_background, prefs.getWidgetBackground(id).takeIf { it >= 0 } ?: 100, 0, 100, 5) {
+                    prefs.setWidgetBackground(id, it)
+                    changed()
+                }
             }
 
         }

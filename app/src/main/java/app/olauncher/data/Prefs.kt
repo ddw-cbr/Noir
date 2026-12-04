@@ -770,6 +770,10 @@ class Prefs(context: Context) {
     fun getWidgetOpacity(id: String): Int = prefs.getInt("WIDGET_OPACITY_$id", 100)
     fun setWidgetOpacity(id: String, value: Int) = prefs.edit { putInt("WIDGET_OPACITY_$id", value) }
 
+    /** How visible another app's widget background is, 0..100 % (100 = as the app draws it) */
+    fun getWidgetBackground(id: String): Int = prefs.getInt("WIDGET_BACKGROUND_$id", -1)
+    fun setWidgetBackground(id: String, value: Int) = prefs.edit { putInt("WIDGET_BACKGROUND_$id", value) }
+
     fun getSystemWidgetHeightDp(appWidgetId: Int, default: Int): Int = prefs.getInt("SYS_WIDGET_HEIGHT_$appWidgetId", default)
     fun setSystemWidgetHeightDp(appWidgetId: Int, value: Int) = prefs.edit { putInt("SYS_WIDGET_HEIGHT_$appWidgetId", value) }
     fun getSystemWidgetStyle(appWidgetId: Int): Int =
