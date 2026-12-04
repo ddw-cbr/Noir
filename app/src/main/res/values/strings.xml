@@ -303,4 +303,27 @@
     <string name="preview_music_artist">Artist</string>
     <string name="preview_alarm_time">Mon 07:00</string>
     <string name="breathe_when_charging">Breathe while charging</string>
+    <string name="widget_google_tasks">Google Tasks</string>
+    <string name="widget_ms_todo">Microsoft To Do</string>
+    <string name="widget_tasks_description">your lists: add and tick off</string>
+    <string name="tasks_title">Tasks</string>
+    <string name="tasks_sign_in">Sign in</string>
+    <string name="tasks_sign_out">Sign out</string>
+    <string name="tasks_tap_to_sign_in">tap to sign in</string>
+    <string name="tasks_needs_setup">set the Client ID in settings first</string>
+    <string name="tasks_signed_in">Signed in</string>
+    <string name="tasks_sign_in_failed">Sign-in failed</string>
+    <string name="tasks_sign_in_again">Please sign in again</string>
+    <string name="tasks_sign_in_from_home">Tap the widget on the home screen to sign in</string>
+    <string name="tasks_offline">Couldn\'t reach the server, showing the saved list</string>
+    <string name="tasks_all_done">Nothing left to do</string>
+    <string name="tasks_more">+%1$d more</string>
+    <string name="tasks_add">+ Add</string>
+    <string name="tasks_new_hint">New task</string>
+    <string name="ms_client_id">Microsoft Client ID</string>
+    <string name="ms_client_id_hint">Application (client) ID</string>
+    <string name="tasks_settings_hint">Needs a one-time setup at Google and Microsoft. Tokens stay on this phone and are never exported or backed up.</string>
+    <string name="preview_task_list">My tasks  ›</string>
+    <string name="preview_task_1">Buy bread</string>
+    <string name="preview_task_2">Call the bank</string>
 </resources>

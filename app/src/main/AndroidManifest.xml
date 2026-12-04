@@ -91,6 +91,24 @@
             </intent-filter>
         </service>
 
+        <!-- Microsoft sign-in returns here from the browser -->
+        <activity
+            android:name=".tasks.AuthRedirectActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="auth"
+                    android:scheme="app.noir.launcher" />
+            </intent-filter>
+        </activity>
+
         <!-- Lets the music widget see what's playing. Notifications are ignored. -->
         <service
             android:name=".helper.MediaListenerService"

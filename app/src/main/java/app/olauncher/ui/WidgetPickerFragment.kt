@@ -146,6 +146,11 @@ class WidgetPickerFragment : ListFragmentBase() {
         val lines: List<Pair<String, Boolean>> = when (id) {
             HomeWidgets.WEATHER -> listOf("7°" to true)
             HomeWidgets.CALENDAR -> listOf(getString(R.string.preview_calendar_1) to true, getString(R.string.preview_calendar_2) to true)
+            HomeWidgets.GTASKS, HomeWidgets.MSTODO -> listOf(
+                getString(R.string.preview_task_list) to false,
+                "○  " + getString(R.string.preview_task_1) to true,
+                "○  " + getString(R.string.preview_task_2) to true,
+            )
             HomeWidgets.MUSIC -> listOf(
                 getString(R.string.preview_music_title) to true,
                 getString(R.string.preview_music_artist) to false,
@@ -225,7 +230,16 @@ class WidgetPickerFragment : ListFragmentBase() {
     // ---------- Actions ----------
 
     private fun addOwnWidget(id: String) {
-        prefs.widgets = prefs.widgets + id
+        // Tasks and To Do go into one stack, so a swipe switches between them
+        val partner = when (id) {
+            HomeWidgets.GTASKS -> HomeWidgets.MSTODO
+            HomeWidgets.MSTODO -> HomeWidgets.GTASKS
+            else -> null
+        }
+        val partnerIndex = prefs.widgets.indexOf(partner)
+        if (partner != null && partnerIndex >= 0) {
+            prefs.widgets = prefs.widgets.toMutableList().also { it[partnerIndex] = HomeWidgets.stackOf(listOf(partner, id)) }
+        } else prefs.widgets = prefs.widgets + id
         viewModel.refreshWidgets()
         findNavController().popBackStack()
         if (id == HomeWidgets.WEATHER && !prefs.hasWeatherLocation) findNavController().navigate(R.id.settingsFragment)
@@ -234,6 +248,7 @@ class WidgetPickerFragment : ListFragmentBase() {
     private fun descriptionOf(id: String) = when (id) {
         HomeWidgets.WEATHER -> R.string.widget_weather_description
         HomeWidgets.CALENDAR -> R.string.widget_calendar_description
+        HomeWidgets.GTASKS, HomeWidgets.MSTODO -> R.string.widget_tasks_description
         HomeWidgets.MUSIC -> R.string.widget_music_description
         HomeWidgets.ALARM -> R.string.widget_alarm_description
         HomeWidgets.BATTERY -> R.string.widget_battery_description

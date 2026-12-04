@@ -9,6 +9,7 @@ license (GPLv3). The original README is kept in [OLAUNCHER_README.md](OLAUNCHER_
 - Minimal text widgets: weather (temperature only), calendar, music, next alarm, battery, note
 - Regular Android widgets, optionally shown in black & white or inverted
 - Widget stacks: several widgets (also from different apps) in one spot, swipe sideways to switch
+- Minimal Google Tasks and Microsoft To Do widgets: view, add and tick off tasks (setup: [TASKS_SETUP.md](TASKS_SETUP.md))
 - 27 fonts, all with full Cyrillic support, and an adjustable clock size
 - Folders, up to 15 apps on the home screen
 - Optional icon-only column (up to 8 apps) on the other half of the home screen, with Noir's own
@@ -37,8 +38,9 @@ Release signing reads `keystore.properties` (not in the repository).
 
 ## Privacy
 
-No analytics, no ads, no accounts. The only network requests go to Open-Meteo for the weather
-(only the chosen location is sent) and to DuckDuckGo when a search starting with `!` is typed in the app list.
+No analytics, no ads. Network requests go to Open-Meteo for the weather (only the chosen location is sent),
+to DuckDuckGo when a search starting with `!` is typed in the app list, and - only if you sign in -
+to Google Tasks and Microsoft Graph for your tasks. Sign-in tokens stay on the phone and are excluded from export and backup.
 
 ## Credits and licenses
 

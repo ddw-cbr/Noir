@@ -414,6 +414,14 @@ class MainActivity : AppCompatActivity() {
         super.onActivityResult(requestCode, resultCode, data)
         val widgetId = data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId) ?: pendingWidgetId
         when (requestCode) {
+            Constants.REQUEST_CODE_GOOGLE_TASKS -> {
+                if (resultCode == Activity.RESULT_OK && app.olauncher.tasks.GoogleAuth.handleResult(this, data)) {
+                    app.olauncher.tasks.AccountsStore(this).googleSignedIn = true
+                    showToast(getString(R.string.tasks_signed_in))
+                    viewModel.refreshWidgets() // rebuilds the widgets and refreshes the lists
+                } else showToast(getString(R.string.tasks_sign_in_failed))
+            }
+
             Constants.REQUEST_CODE_BIND_WIDGET -> {
                 if (widgetId == -1) return
                 if (resultCode == Activity.RESULT_OK) configureWidget(widgetId) else cancelWidget(widgetId)

@@ -282,4 +282,27 @@
     <string name="preview_music_artist">Изпълнител</string>
     <string name="preview_alarm_time">пн 07:00</string>
     <string name="breathe_when_charging">Дишане при зареждане</string>
+    <string name="widget_google_tasks">Google Tasks</string>
+    <string name="widget_ms_todo">Microsoft To Do</string>
+    <string name="widget_tasks_description">вашите списъци: добавяне и отмятане</string>
+    <string name="tasks_title">Задачи</string>
+    <string name="tasks_sign_in">Вход</string>
+    <string name="tasks_sign_out">Изход</string>
+    <string name="tasks_tap_to_sign_in">докоснете, за да влезете</string>
+    <string name="tasks_needs_setup">първо въведете Client ID в настройките</string>
+    <string name="tasks_signed_in">Влязохте</string>
+    <string name="tasks_sign_in_failed">Влизането не успя</string>
+    <string name="tasks_sign_in_again">Влезте отново</string>
+    <string name="tasks_sign_in_from_home">Докоснете уиджета на началния екран, за да влезете</string>
+    <string name="tasks_offline">Няма връзка, показвам запазения списък</string>
+    <string name="tasks_all_done">Няма задачи</string>
+    <string name="tasks_more">+%1$d още</string>
+    <string name="tasks_add">+ Добави</string>
+    <string name="tasks_new_hint">Нова задача</string>
+    <string name="ms_client_id">Microsoft Client ID</string>
+    <string name="ms_client_id_hint">Application (client) ID</string>
+    <string name="tasks_settings_hint">Нужна е еднократна настройка при Google и Microsoft. Данните за вход остават само на телефона и не се експортират и архивират.</string>
+    <string name="preview_task_list">Моите задачи  ›</string>
+    <string name="preview_task_1">Купи хляб</string>
+    <string name="preview_task_2">Обади се в банката</string>
 </resources>

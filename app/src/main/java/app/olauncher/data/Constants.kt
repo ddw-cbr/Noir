@@ -97,6 +97,7 @@ object Constants {
 
     const val REQUEST_CODE_BIND_WIDGET = 701
     const val REQUEST_CODE_CONFIGURE_WIDGET = 702
+    const val REQUEST_CODE_GOOGLE_TASKS = 703
 
     const val FOLDER_PACKAGE_PREFIX = "noir.folder:"
     const val APP_WIDGET_HOST_ID = 7301
