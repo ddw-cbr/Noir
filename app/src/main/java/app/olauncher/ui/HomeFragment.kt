@@ -389,7 +389,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                     if (ok) {
                         tasksRepository.store.googleSignedIn = true
                         refreshTasks(force = true)
-                    } else if (error != null) context?.showToast(getString(R.string.tasks_sign_in_failed) + "\n" + error, Toast.LENGTH_LONG)
+                    } else if (error != null) (activity as? MainActivity)?.showSignInError(error)
                 }
 
             app.olauncher.tasks.TaskProvider.MICROSOFT -> {

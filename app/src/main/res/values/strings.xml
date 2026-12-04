@@ -327,4 +327,7 @@
     <string name="preview_task_1">Buy bread</string>
     <string name="preview_task_2">Call the bank</string>
     <string name="tasks_on_home">Tasks on home screen</string>
+    <string name="google_error_developer">Google doesn\'t recognise Noir. Check the Android client in Google Cloud: package name app.noir.launcher and SHA-1 F3:FD:51:7C:00:DE:13:49:0A:D5:B7:DA:CE:89:4D:44:F5:CD:7D:DF. Also check that the Tasks API is enabled and your Gmail is a test user. Changes can take a few minutes.</string>
+    <string name="google_error_cancelled">Sign-in was closed or Google blocked it. If you saw “Access blocked”, add your Gmail as a test user in Google Cloud (Audience) or publish the app.</string>
+    <string name="google_error_unknown">Google didn\'t give access.</string>
 </resources>

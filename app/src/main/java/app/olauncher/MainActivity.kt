@@ -37,6 +37,7 @@ import app.olauncher.helper.isDarkThemeOn
 import app.olauncher.helper.isDaySince
 import app.olauncher.helper.isDefaultLauncher
 import app.olauncher.helper.OlDialog
+import app.olauncher.helper.createDialog
 import app.olauncher.helper.isEinkDisplay
 import app.olauncher.helper.isOlauncherDefault
 import app.olauncher.helper.isSystemAnimationsDisabled
@@ -349,6 +350,18 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    /** Sign-in problems in a dialog that stays until read, with the reason and Google's code */
+    fun showSignInError(reason: String) {
+        messageDialog?.dismiss()
+        messageDialog = createDialog(R.string.tasks_sign_in_failed, R.string.okay) { container ->
+            android.widget.TextView(container.context, null, 0, R.style.TextSmall).apply {
+                text = reason
+                setTextIsSelectable(true)
+                setPadding(0, 16, 0, 8)
+            }
+        }.also { it.showRespectingStatusBar() }
+    }
+
     // ---------- Android widgets ----------
 
     fun addSystemWidget(info: AppWidgetProviderInfo) {
@@ -415,11 +428,12 @@ class MainActivity : AppCompatActivity() {
         val widgetId = data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId) ?: pendingWidgetId
         when (requestCode) {
             Constants.REQUEST_CODE_GOOGLE_TASKS -> {
-                if (resultCode == Activity.RESULT_OK && app.olauncher.tasks.GoogleAuth.handleResult(this, data)) {
+                val error = app.olauncher.tasks.GoogleAuth.handleResult(this, data)
+                if (error == null) {
                     app.olauncher.tasks.AccountsStore(this).googleSignedIn = true
                     showToast(getString(R.string.tasks_signed_in))
                     viewModel.refreshWidgets() // rebuilds the widgets and refreshes the lists
-                } else showToast(getString(R.string.tasks_sign_in_failed))
+                } else showSignInError(error)
             }
 
             Constants.REQUEST_CODE_BIND_WIDGET -> {

@@ -20,6 +20,19 @@ object GoogleAuth {
         .setRequestedScopes(listOf(Scope(GoogleTasks.SCOPE)))
         .build()
 
+    /** A readable reason for a failed sign-in, from Google's status code */
+    fun describe(context: Context, error: Throwable?): String {
+        val code = (error as? com.google.android.gms.common.api.ApiException)?.statusCode
+        val reason = when (code) {
+            10 -> context.getString(app.olauncher.R.string.google_error_developer)
+            12501, 16 -> context.getString(app.olauncher.R.string.google_error_cancelled)
+            7 -> context.getString(app.olauncher.R.string.tasks_offline)
+            null -> error?.message ?: context.getString(app.olauncher.R.string.google_error_unknown)
+            else -> error.message ?: ""
+        }
+        return if (code != null) "$reason\n\n(Google: $code)" else reason
+    }
+
     /** Starts sign-in; Google may show an account picker and a consent page */
     fun signIn(activity: Activity, requestCode: Int, onResult: (Boolean, String?) -> Unit) {
         Identity.getAuthorizationClient(activity).authorize(request())
@@ -33,15 +46,15 @@ object GoogleAuth {
                     }
                 } else onResult(result.accessToken != null, null)
             }
-            .addOnFailureListener { onResult(false, it.message) }
+            .addOnFailureListener { onResult(false, describe(activity, it)) }
     }
 
-    /** Reads the answer of the consent page */
-    fun handleResult(activity: Activity, data: Intent?): Boolean = try {
+    /** Reads the answer of the consent page: null when signed in, otherwise why not */
+    fun handleResult(activity: Activity, data: Intent?): String? = try {
         val result: AuthorizationResult = Identity.getAuthorizationClient(activity).getAuthorizationResultFromIntent(data)
-        result.accessToken != null
+        if (result.accessToken != null) null else activity.getString(app.olauncher.R.string.google_error_unknown)
     } catch (e: Exception) {
-        false
+        describe(activity, e)
     }
 
     /** A fresh access token without any UI (blocking, call off the main thread) */
