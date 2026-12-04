@@ -141,6 +141,10 @@ object Constants {
         const val ORIGINAL = 0
         const val MONOCHROME = 1
         const val MONOCHROME_INVERTED = 2
+        /** Dark background disappears, light content stays (for dark widgets) */
+        const val TRANSPARENT = 3
+        /** Light background disappears, dark content turns white (for light widgets) */
+        const val TRANSPARENT_INVERTED = 4
     }
 
     const val REQUEST_CODE_ENABLE_ADMIN = 666

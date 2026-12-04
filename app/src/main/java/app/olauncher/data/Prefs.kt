@@ -766,6 +766,10 @@ class Prefs(context: Context) {
         get() = prefs.getString("NOTE_TEXT", "").toString()
         set(value) = prefs.edit { putString("NOTE_TEXT", value) }
 
+    /** Opacity in percent for any home screen widget, by its id */
+    fun getWidgetOpacity(id: String): Int = prefs.getInt("WIDGET_OPACITY_$id", 100)
+    fun setWidgetOpacity(id: String, value: Int) = prefs.edit { putInt("WIDGET_OPACITY_$id", value) }
+
     fun getSystemWidgetHeightDp(appWidgetId: Int, default: Int): Int = prefs.getInt("SYS_WIDGET_HEIGHT_$appWidgetId", default)
     fun setSystemWidgetHeightDp(appWidgetId: Int, value: Int) = prefs.edit { putInt("SYS_WIDGET_HEIGHT_$appWidgetId", value) }
     fun getSystemWidgetStyle(appWidgetId: Int): Int =

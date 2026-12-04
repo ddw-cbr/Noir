@@ -43,6 +43,8 @@ class WidgetsFragment : ListFragmentBase() {
         when (style) {
             Constants.SystemWidgetStyle.MONOCHROME -> R.string.style_monochrome
             Constants.SystemWidgetStyle.MONOCHROME_INVERTED -> R.string.style_inverted
+            Constants.SystemWidgetStyle.TRANSPARENT -> R.string.style_transparent
+            Constants.SystemWidgetStyle.TRANSPARENT_INVERTED -> R.string.style_transparent_inverted
             else -> R.string.style_original
         }
     )
@@ -70,6 +72,12 @@ class WidgetsFragment : ListFragmentBase() {
             }
             actions += "${getString(R.string.style)}: ${getString(R.string.style_inverted)}" to {
                 setStyle(systemId, Constants.SystemWidgetStyle.MONOCHROME_INVERTED)
+            }
+            actions += "${getString(R.string.style)}: ${getString(R.string.style_transparent)}" to {
+                setStyle(systemId, Constants.SystemWidgetStyle.TRANSPARENT)
+            }
+            actions += "${getString(R.string.style)}: ${getString(R.string.style_transparent_inverted)}" to {
+                setStyle(systemId, Constants.SystemWidgetStyle.TRANSPARENT_INVERTED)
             }
         }
         if (id == HomeWidgets.NOTE) actions += getString(R.string.edit) to {

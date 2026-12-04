@@ -320,16 +320,17 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         homeWidgets?.stop()
         val host = (activity as? MainActivity)?.appWidgetHost
         val widgets = HomeWidgets(requireActivity(), prefs, host, object : HomeWidgets.Listener {
-            override fun touchListener(view: View, onTap: () -> Unit): View.OnTouchListener =
+            override fun touchListener(view: View, onTap: () -> Unit, onLongPress: (() -> Unit)?): View.OnTouchListener =
                 object : ViewSwipeTouchListener(requireContext(), view) {
                     override fun onSwipeLeft() = performGesture(Constants.Gesture.LEFT)  // finger moves left
                     override fun onSwipeRight() = performGesture(Constants.Gesture.RIGHT)  // finger moves right
                     override fun onSwipeUp() = performGesture(Constants.Gesture.UP)
                     override fun onSwipeDown() = performGesture(Constants.Gesture.DOWN)
                     override fun onClick(view: View) = onTap()
-                    override fun onLongClick(view: View) = openWidgetSettings()
+                    override fun onLongClick(view: View) = onLongPress?.invoke() ?: openWidgetSettings()
                 }
 
+            override fun onWidgetLongPress(id: String) = showWidgetOptions(id)
             override fun onWidgetAction(action: HomeWidgets.Action) = handleWidgetAction(action)
             override fun onTaskAction(action: HomeWidgets.TaskAction) = handleTaskAction(action)
         })
@@ -358,6 +359,53 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val gap = 12.dpToPx()
         val free = below - above - widgets.height
         widgets.translationY = (above + maxOf(free / 2, gap)).toFloat()
+    }
+
+    /** Long press on a widget: style, transparency, size, order, stack, remove */
+    private fun showWidgetOptions(id: String) {
+        val context = requireContext()
+        val systemId = HomeWidgets.systemWidgetId(id)
+        val host = (activity as? MainActivity)?.appWidgetHost
+        val entries = prefs.widgets
+        val index = WidgetOps.indexOf(prefs, id)
+        fun done() = viewModel.refreshWidgets()
+        val actions = mutableListOf<Pair<String, () -> Unit>>()
+        if (systemId != null) actions += getString(R.string.style) to {
+            val styles = listOf(
+                Constants.SystemWidgetStyle.ORIGINAL to R.string.style_original,
+                Constants.SystemWidgetStyle.MONOCHROME to R.string.style_monochrome,
+                Constants.SystemWidgetStyle.MONOCHROME_INVERTED to R.string.style_inverted,
+                Constants.SystemWidgetStyle.TRANSPARENT to R.string.style_transparent,
+                Constants.SystemWidgetStyle.TRANSPARENT_INVERTED to R.string.style_transparent_inverted,
+            )
+            val current = prefs.getSystemWidgetStyle(systemId)
+            context.showChoiceDialog(R.string.style, styles.map { (style, label) ->
+                (if (style == current) "✓  " else "") + getString(label)
+            }) { prefs.setSystemWidgetStyle(systemId, styles[it].first); done() }
+        }
+        actions += getString(R.string.opacity) to {
+            val levels = listOf(100, 80, 60, 40)
+            val current = prefs.getWidgetOpacity(id)
+            context.showChoiceDialog(R.string.opacity, levels.map { (if (it == current) "✓  " else "") + "$it%" }) {
+                prefs.setWidgetOpacity(id, levels[it]); done()
+            }
+        }
+        if (systemId != null) {
+            actions += getString(R.string.taller) to { WidgetOps.resize(prefs, systemId, 24); done() }
+            actions += getString(R.string.shorter) to { WidgetOps.resize(prefs, systemId, -24); done() }
+        }
+        if (index > 0) actions += getString(R.string.move_up) to { WidgetOps.move(prefs, id, -1); done() }
+        if (index in 0 until entries.size - 1) actions += getString(R.string.move_down) to { WidgetOps.move(prefs, id, 1); done() }
+        if (entries.size > 1) actions += getString(R.string.add_to_stack) to {
+            val others = entries.withIndex().filter { it.index != index }
+            context.showChoiceDialog(R.string.add_to_stack, others.map { HomeWidgets.label(context, it.value) }) {
+                WidgetOps.stackWith(prefs, id, others[it].index); done()
+            }
+        }
+        if (id == HomeWidgets.NOTE) actions += getString(R.string.edit) to { handleWidgetAction(HomeWidgets.Action.NOTE) }
+        actions += getString(R.string.remove) to { WidgetOps.remove(prefs, host, id); done() }
+        actions += getString(R.string.all_widgets) to { openWidgetSettings() }
+        context.showChoiceDialog(R.string.widget, actions.map { it.first }) { actions[it].second() }
     }
 
     private fun openWidgetSettings() {

@@ -51,7 +51,11 @@ class HomeWidgets(
 
     interface Listener {
         /** A touch listener that keeps home screen swipes working on top of the widget */
-        fun touchListener(view: View, onTap: () -> Unit): View.OnTouchListener
+        fun touchListener(view: View, onTap: () -> Unit): View.OnTouchListener = touchListener(view, onTap, null)
+        fun touchListener(view: View, onTap: () -> Unit, onLongPress: (() -> Unit)?): View.OnTouchListener
+
+        /** Long press on a widget: its options */
+        fun onWidgetLongPress(id: String) {}
         fun onWidgetAction(action: Action)
 
         /** Sign in, add, complete, next list or open the app for a task widget */
@@ -126,6 +130,29 @@ class HomeWidgets(
                         -0.2126f, -0.7152f, -0.0722f, 0f, 255f,
                         -0.2126f, -0.7152f, -0.0722f, 0f, 255f,
                         0f, 0f, 0f, 1f, 0f,
+                    )
+                )
+
+                // Colour becomes white, and how bright a pixel was becomes how visible it is:
+                // a dark background vanishes, light text and icons stay
+                Constants.SystemWidgetStyle.TRANSPARENT -> ColorMatrix(
+                    floatArrayOf(
+                        0f, 0f, 0f, 0f, 255f,
+                        0f, 0f, 0f, 0f, 255f,
+                        0f, 0f, 0f, 0f, 255f,
+                        // dark greys (up to ~25% brightness) vanish completely too
+                        0.2785f, 0.9369f, 0.0946f, 1f, -333.6f,
+                    )
+                )
+
+                // The same for light widgets: a white background vanishes, dark text turns white
+                Constants.SystemWidgetStyle.TRANSPARENT_INVERTED -> ColorMatrix(
+                    floatArrayOf(
+                        0f, 0f, 0f, 0f, 255f,
+                        0f, 0f, 0f, 0f, 255f,
+                        0f, 0f, 0f, 0f, 255f,
+                        // near-white backgrounds vanish too, fully clear corners stay clear
+                        -0.2275f, -0.7653f, -0.0773f, 1f, 0f,
                     )
                 )
 
@@ -275,7 +302,9 @@ class HomeWidgets(
             NOTE -> Action.NOTE
             else -> null // task widgets handle touches per line
         }
-        if (action != null) layout.setOnTouchListener(listener.touchListener(layout) { onTap(id, action) })
+        if (action != null) layout.setOnTouchListener(listener.touchListener(layout, { onTap(id, action) }, { listener.onWidgetLongPress(id) }))
+        else layout.setOnTouchListener(listener.touchListener(layout, {}, { listener.onWidgetLongPress(id) }))
+        layout.alpha = prefs.getWidgetOpacity(id) / 100f
         textWidgets[id] = layout
         return layout
     }
@@ -290,7 +319,9 @@ class HomeWidgets(
         val name = context.getString(if (provider == app.olauncher.tasks.TaskProvider.GOOGLE) R.string.widget_google_tasks else R.string.widget_ms_todo)
         layout.removeAllViews()
         layout.visibility = View.VISIBLE
-        fun tappable(view: TextView, onTap: () -> Unit) = view.apply { setOnTouchListener(listener.touchListener(this, onTap)) }
+        fun tappable(view: TextView, onTap: () -> Unit) = view.apply {
+            setOnTouchListener(listener.touchListener(this, onTap) { listener.onWidgetLongPress(id) })
+        }
         // Smaller than the other widgets: tasks sit quietly between the clock and the apps
         val dateSize = context.resources.getDimension(R.dimen.date_size)
         fun small(view: TextView, factor: Float) = view.apply { setTextSize(TypedValue.COMPLEX_UNIT_PX, dateSize * factor) }
@@ -390,7 +421,14 @@ class HomeWidgets(
             colorFilterPaint(prefs.getSystemWidgetStyle(appWidgetId))?.let {
                 hostView.setLayerType(View.LAYER_TYPE_HARDWARE, it)
             }
-            hostView
+            hostView.alpha = prefs.getWidgetOpacity(SYSTEM_PREFIX + appWidgetId) / 100f
+            // The widget only knows taps; the frame around it notices a long press
+            val params = hostView.layoutParams
+            hostView.layoutParams = android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, params.height)
+            LongPressFrame(context) { listener.onWidgetLongPress(SYSTEM_PREFIX + appWidgetId) }.apply {
+                layoutParams = params
+                addView(hostView)
+            }
         } catch (e: Exception) {
             e.printStackTrace()
             null
