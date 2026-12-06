@@ -57,17 +57,6 @@ class HomeWidgets(
         /** Long press on a widget: its options */
         fun onWidgetLongPress(id: String) {}
         fun onWidgetAction(action: Action)
-
-        /** Sign in, add, complete, next list or open the app for a task widget */
-        fun onTaskAction(action: TaskAction) {}
-    }
-
-    sealed class TaskAction(val provider: app.olauncher.tasks.TaskProvider) {
-        class SignIn(p: app.olauncher.tasks.TaskProvider) : TaskAction(p)
-        class Add(p: app.olauncher.tasks.TaskProvider) : TaskAction(p)
-        class Complete(p: app.olauncher.tasks.TaskProvider, val taskId: String) : TaskAction(p)
-        class NextList(p: app.olauncher.tasks.TaskProvider) : TaskAction(p)
-        class OpenApp(p: app.olauncher.tasks.TaskProvider) : TaskAction(p)
     }
 
     enum class Action { WEATHER, WEATHER_SETUP, CALENDAR, CALENDAR_PERMISSION, CLOCK, BATTERY, MUSIC_PERMISSION, NOTE }
@@ -87,15 +76,18 @@ class HomeWidgets(
         fun stackMembers(id: String): List<String> =
             if (isStack(id)) id.removePrefix(STACK_PREFIX).split("|").filter { it.isNotBlank() } else listOf(id)
 
+        /** Where a stack remembers the page it was left on */
+        fun stackPageKey(members: List<String>) = "STACK_PAGE_" + members.sorted().joinToString("|")
+
         fun stackOf(members: List<String>): String = members.singleOrNull() ?: (STACK_PREFIX + members.joinToString("|"))
 
         /** Every single widget, with stacks opened up */
         fun allMembers(widgets: List<String>) = widgets.flatMap { stackMembers(it) }
-        const val GTASKS = "gtasks"
-        const val MSTODO = "mstodo"
-        val BUILT_IN = if (app.olauncher.BuildConfig.LITE) listOf(WEATHER, CALENDAR, GTASKS, MSTODO, ALARM, BATTERY, NOTE)
-        else listOf(WEATHER, CALENDAR, GTASKS, MSTODO, MUSIC, ALARM, BATTERY, NOTE)
-        private const val MAX_TASKS = 4
+        val BUILT_IN = if (app.olauncher.BuildConfig.LITE) listOf(WEATHER, CALENDAR, ALARM, BATTERY, NOTE)
+        else listOf(WEATHER, CALENDAR, MUSIC, ALARM, BATTERY, NOTE)
+
+        /** Widgets of the removed Google Tasks / To Do sign-in feature, dropped from saved layouts */
+        val REMOVED = setOf("gtasks", "mstodo")
 
         fun systemWidgetId(id: String): Int? =
             if (id.startsWith(SYSTEM_PREFIX)) id.removePrefix(SYSTEM_PREFIX).toIntOrNull() else null
@@ -110,8 +102,6 @@ class HomeWidgets(
             return context.getString(
                 when (id) {
                     WEATHER -> R.string.widget_weather
-                    GTASKS -> R.string.widget_google_tasks
-                    MSTODO -> R.string.widget_ms_todo
                     CALENDAR -> R.string.widget_calendar
                     BATTERY -> R.string.widget_battery
                     MUSIC -> R.string.widget_music
@@ -155,8 +145,7 @@ class HomeWidgets(
         container.removeAllViews()
         textWidgets.clear()
         for (stored in prefs.widgets) {
-            // Task widgets can be switched off without losing their place or sign-in
-            val members = stackMembers(stored).filter { prefs.tasksOnHome || (it != GTASKS && it != MSTODO) }
+            val members = stackMembers(stored).filter { it !in REMOVED }
             if (members.isEmpty()) continue
             val id = stackOf(members)
             if (isStack(id)) {
@@ -190,8 +179,6 @@ class HomeWidgets(
     }
 
     fun refresh() {
-        updateTasks(app.olauncher.tasks.TaskProvider.GOOGLE)
-        updateTasks(app.olauncher.tasks.TaskProvider.MICROSOFT)
         updateWeather()
         updateCalendar()
         updateAlarm()
@@ -230,7 +217,7 @@ class HomeWidgets(
             }
         }
         if (pages.isEmpty()) return null
-        val key = "STACK_PAGE_" + stackMembers(id).sorted().joinToString("|")
+        val key = stackPageKey(stackMembers(id))
         val stack = WidgetStackView(context)
         pages.forEach { stack.addView(it) }
         stack.setPage(prefs.getInt(key, 0))
@@ -295,88 +282,6 @@ class HomeWidgets(
         layout.alpha = prefs.getWidgetOpacity(id) / 100f
         textWidgets[id] = layout
         return layout
-    }
-
-    // ---------- Tasks (Google Tasks / Microsoft To Do) ----------
-
-    /** Draws a task widget from the cache; network refreshes happen outside and call this again */
-    fun updateTasks(provider: app.olauncher.tasks.TaskProvider) {
-        val id = provider.id
-        val layout = textWidgets[id] ?: return
-        val store = app.olauncher.tasks.AccountsStore(context)
-        val name = context.getString(if (provider == app.olauncher.tasks.TaskProvider.GOOGLE) R.string.widget_google_tasks else R.string.widget_ms_todo)
-        layout.removeAllViews()
-        layout.visibility = View.VISIBLE
-        fun tappable(view: TextView, onTap: () -> Unit) = view.apply {
-            setOnTouchListener(listener.touchListener(this, onTap) { listener.onWidgetLongPress(id) })
-        }
-        // Smaller than the other widgets: tasks sit quietly between the clock and the apps
-        val dateSize = context.resources.getDimension(R.dimen.date_size)
-        fun small(view: TextView, factor: Float) = view.apply { setTextSize(TypedValue.COMPLEX_UNIT_PX, dateSize * factor) }
-
-        if (!store.signedIn(provider)) {
-            val needsClientId = provider == app.olauncher.tasks.TaskProvider.MICROSOFT && store.msClientId.isBlank()
-            layout.addView(tappable(small(secondaryText(
-                "$name  ·  " + context.getString(if (needsClientId) R.string.tasks_needs_setup else R.string.tasks_tap_to_sign_in)
-            ), 0.75f)) { listener.onTaskAction(TaskAction.SignIn(provider)) })
-            return
-        }
-        val snapshot = store.cache(provider)
-        // Header: list name, tap for the next list
-        val title = snapshot?.listTitle ?: name
-        layout.addView(tappable(small(secondaryText(if ((snapshot?.lists?.size ?: 0) > 1) "$title  ›" else title), 0.7f).apply {
-            setPadding(0, 0, 0, 3.dpToPx())
-        }) { listener.onTaskAction(TaskAction.NextList(provider)) })
-
-        if (snapshot == null) {
-            layout.addView(secondaryText(context.getString(R.string.weather_loading).substringAfter("· ")))
-            return
-        }
-        if (snapshot.tasks.isEmpty()) layout.addView(small(secondaryText(context.getString(R.string.tasks_all_done)), 0.75f))
-        snapshot.tasks.take(MAX_TASKS).forEach { task ->
-            val row = small(primaryText(task.title + if (task.recurring) "  ↻" else ""), 0.85f).apply {
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                val ring = taskCircle(filled = false)
-                val endSide = (this@HomeWidgets.gravity and android.view.Gravity.HORIZONTAL_GRAVITY_MASK).let {
-                    it == android.view.Gravity.END || it == android.view.Gravity.RIGHT
-                }
-                // The circle sits on the outer edge, next to the text
-                if (endSide) setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, ring, null)
-                else setCompoundDrawablesRelativeWithIntrinsicBounds(ring, null, null, null)
-                compoundDrawablePadding = 8.dpToPx()
-                setPadding(0, 3.dpToPx(), 0, 3.dpToPx())
-            }
-            tappable(row) {
-                // Tick, strike through and fade out, then tell the server
-                val end = row.compoundDrawablesRelative[2] != null
-                val done = taskCircle(filled = true)
-                if (end) row.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, done, null)
-                else row.setCompoundDrawablesRelativeWithIntrinsicBounds(done, null, null, null)
-                row.paintFlags = row.paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG
-                row.animate().alpha(0f).setStartDelay(350).setDuration(300).withEndAction {
-                    listener.onTaskAction(TaskAction.Complete(provider, task.id))
-                }.start()
-            }
-            layout.addView(row)
-        }
-        if (snapshot.tasks.size > MAX_TASKS) layout.addView(tappable(small(secondaryText(
-            context.getString(R.string.tasks_more, snapshot.tasks.size - MAX_TASKS)
-        ), 0.7f)) { listener.onTaskAction(TaskAction.OpenApp(provider)) })
-        layout.addView(tappable(small(secondaryText(context.getString(R.string.tasks_add)), 0.7f).apply {
-            setPadding(0, 4.dpToPx(), 0, 0)
-        }) { listener.onTaskAction(TaskAction.Add(provider)) })
-    }
-
-    /** Thin circle in the text colour; filled when ticked */
-    private fun taskCircle(filled: Boolean) = android.graphics.drawable.GradientDrawable().apply {
-        shape = android.graphics.drawable.GradientDrawable.OVAL
-        val color = context.getColorFromAttr(R.attr.primaryColor)
-        setStroke((1.3f * context.resources.displayMetrics.density).toInt().coerceAtLeast(1), color)
-        setColor(if (filled) color else android.graphics.Color.TRANSPARENT)
-        val size = 10.dpToPx()
-        setSize(size, size)
-        setBounds(0, 0, size, size)
     }
 
     private fun onTap(id: String, defaultAction: Action) {

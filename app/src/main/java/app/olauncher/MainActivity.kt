@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import androidx.core.os.bundleOf
 import app.olauncher.ui.HomeWidgets
+import app.olauncher.ui.WidgetOps
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -87,6 +88,7 @@ class MainActivity : AppCompatActivity() {
         app.olauncher.helper.CrashLog.install(this)
         prefs = Prefs(this)
         prefs.applyGestureDefaultsOnce()
+        removeTasksSignIn()
         if (isEinkDisplay()) prefs.appTheme = AppCompatDelegate.MODE_NIGHT_NO
         AppCompatDelegate.setDefaultNightMode(prefs.appTheme)
         super.onCreate(savedInstanceState)
@@ -355,16 +357,18 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    /** Sign-in problems in a dialog that stays until read, with the reason and Google's code */
-    fun showSignInError(reason: String) {
-        messageDialog?.dismiss()
-        messageDialog = createDialog(R.string.tasks_sign_in_failed, R.string.okay) { container ->
-            android.widget.TextView(container.context, null, 0, R.style.TextSmall).apply {
-                text = reason
-                setTextIsSelectable(true)
-                setPadding(0, 16, 0, 8)
-            }
-        }.also { it.showRespectingStatusBar() }
+    /** The Google Tasks / To Do sign-in is gone: drop its widgets and delete any saved tokens */
+    private fun removeTasksSignIn() {
+        val widgets = prefs.widgets
+        val cleaned = widgets.mapNotNull { entry ->
+            HomeWidgets.stackMembers(entry).filterNot { it in HomeWidgets.REMOVED }
+                .takeIf { it.isNotEmpty() }?.let { HomeWidgets.stackOf(it) }
+        }
+        if (cleaned != widgets) prefs.widgets = cleaned
+        if (java.io.File(applicationInfo.dataDir, "shared_prefs/noir.accounts.xml").exists()) {
+            getSharedPreferences("noir.accounts", MODE_PRIVATE).edit().clear().commit()
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) deleteSharedPreferences("noir.accounts")
+        }
     }
 
     // ---------- Android widgets ----------
@@ -414,7 +418,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun finishAddingWidget(id: Int, configured: Boolean = true) {
         pendingWidgetId = -1
-        prefs.widgets = prefs.widgets + "${HomeWidgets.SYSTEM_PREFIX}$id"
+        WidgetOps.addToCarousel(prefs, "${HomeWidgets.SYSTEM_PREFIX}$id")
         viewModel.refreshWidgets()
         if (configured) showToast(getString(R.string.widget_added))
         else showWidgetProblem(getString(R.string.widget_added_not_configured))
@@ -452,15 +456,6 @@ class MainActivity : AppCompatActivity() {
         super.onActivityResult(requestCode, resultCode, data)
         val widgetId = data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId) ?: pendingWidgetId
         when (requestCode) {
-            Constants.REQUEST_CODE_GOOGLE_TASKS -> {
-                val error = app.olauncher.tasks.GoogleAuth.handleResult(this, data)
-                if (error == null) {
-                    app.olauncher.tasks.AccountsStore(this).googleSignedIn = true
-                    showToast(getString(R.string.tasks_signed_in))
-                    viewModel.refreshWidgets() // rebuilds the widgets and refreshes the lists
-                } else showSignInError(error)
-            }
-
             Constants.REQUEST_CODE_BIND_WIDGET -> {
                 if (widgetId == -1) return
                 if (resultCode == Activity.RESULT_OK) configureWidget(widgetId)

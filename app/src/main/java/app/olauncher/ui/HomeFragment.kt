@@ -123,7 +123,6 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         if (prefs.showStatusBar) showStatusBar()
         else hideStatusBar()
         homeWidgets?.start()
-        refreshTasks()
         startTopBattery()
         populateWeather()
         if ((prefs.weatherOnHome || homeWidgets?.hasWidget(HomeWidgets.WEATHER) == true)
@@ -333,7 +332,6 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
             override fun onWidgetLongPress(id: String) = showWidgetOptions(id)
             override fun onWidgetAction(action: HomeWidgets.Action) = handleWidgetAction(action)
-            override fun onTaskAction(action: HomeWidgets.TaskAction) = handleTaskAction(action)
         })
         homeWidgets = widgets
         val above = prefs.widgetPosition == Constants.WidgetPosition.ABOVE_APPS
@@ -420,6 +418,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 WidgetOps.stackWith(prefs, id, others[it].index); done()
             }
         }
+        if (index >= 0 && HomeWidgets.isStack(entries[index]))
+            actions += getString(R.string.take_out_of_carousel) to { WidgetOps.takeOutOfStack(prefs, id); done() }
         if (id == HomeWidgets.NOTE) actions += getString(R.string.edit) to { handleWidgetAction(HomeWidgets.Action.NOTE) }
         actions += getString(R.string.remove) to { WidgetOps.remove(prefs, host, id); done() }
         actions += getString(R.string.all_widgets) to { openWidgetSettings() }
@@ -466,81 +466,6 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             ) {
                 prefs.noteText = it
                 homeWidgets?.refresh()
-            }
-        }
-    }
-
-    // ---------- Tasks ----------
-
-    private val tasksRepository by lazy { app.olauncher.tasks.TasksRepository(requireContext()) }
-
-    /** Refreshes the task widgets on screen that are signed in and out of date */
-    private fun refreshTasks(force: Boolean = false) {
-        val widgets = homeWidgets ?: return
-        app.olauncher.tasks.TaskProvider.entries.forEach { provider ->
-            if (!widgets.hasWidget(provider.id) || !tasksRepository.store.signedIn(provider)) return@forEach
-            if (!force && !tasksRepository.isStale(provider)) return@forEach
-            runTask(provider) { tasksRepository.refresh(provider) }
-        }
-    }
-
-    private fun runTask(provider: app.olauncher.tasks.TaskProvider, block: suspend () -> Unit) {
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                block()
-            } catch (e: app.olauncher.tasks.AuthRequiredException) {
-                if (provider == app.olauncher.tasks.TaskProvider.GOOGLE) tasksRepository.store.googleSignedIn = false
-                context?.showToast(R.string.tasks_sign_in_again)
-            } catch (e: Exception) {
-                e.printStackTrace()
-                context?.showToast(R.string.tasks_offline)
-            }
-            homeWidgets?.updateTasks(provider)
-        }
-    }
-
-    private fun handleTaskAction(action: HomeWidgets.TaskAction) {
-        val provider = action.provider
-        when (action) {
-            is HomeWidgets.TaskAction.SignIn -> signInTasks(provider)
-            is HomeWidgets.TaskAction.Complete -> runTask(provider) { tasksRepository.complete(provider, action.taskId) }
-            is HomeWidgets.TaskAction.NextList -> runTask(provider) { tasksRepository.nextList(provider) }
-            is HomeWidgets.TaskAction.Add -> requireContext().showInputDialog(
-                title = if (provider == app.olauncher.tasks.TaskProvider.GOOGLE) R.string.widget_google_tasks else R.string.widget_ms_todo,
-                hint = R.string.tasks_new_hint,
-                action = R.string.create,
-            ) { title ->
-                if (title.isNotBlank()) runTask(provider) { tasksRepository.add(provider, title) }
-            }
-
-            is HomeWidgets.TaskAction.OpenApp -> {
-                val pkg = if (provider == app.olauncher.tasks.TaskProvider.GOOGLE) "com.google.android.apps.tasks" else "com.microsoft.todos"
-                requireContext().packageManager.getLaunchIntentForPackage(pkg)?.let { startActivity(it) }
-            }
-        }
-    }
-
-    private fun signInTasks(provider: app.olauncher.tasks.TaskProvider) {
-        when (provider) {
-            app.olauncher.tasks.TaskProvider.GOOGLE ->
-                app.olauncher.tasks.GoogleAuth.signIn(requireActivity(), Constants.REQUEST_CODE_GOOGLE_TASKS) { ok, error ->
-                    if (ok) {
-                        tasksRepository.store.googleSignedIn = true
-                        refreshTasks(force = true)
-                    } else if (error != null) (activity as? MainActivity)?.showSignInError(error)
-                }
-
-            app.olauncher.tasks.TaskProvider.MICROSOFT -> {
-                if (tasksRepository.store.msClientId.isBlank()) {
-                    requireContext().showToast(R.string.tasks_needs_setup, Toast.LENGTH_LONG)
-                    findNavController().navigate(R.id.action_mainFragment_to_settingsFragment)
-                    return
-                }
-                try {
-                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(tasksRepository.microsoft.signInUrl())))
-                } catch (e: Exception) {
-                    requireContext().showToast(R.string.tasks_sign_in_failed)
-                }
             }
         }
     }
@@ -693,7 +618,6 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
         viewModel.refreshWidgets.observe(viewLifecycleOwner) {
             setupWidgets()
-            refreshTasks(force = true)
         }
         // Home button for recents feature disabled
         // viewModel.showRecentApps.observe(viewLifecycleOwner) {

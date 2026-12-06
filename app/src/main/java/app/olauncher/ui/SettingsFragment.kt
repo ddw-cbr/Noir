@@ -202,21 +202,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                     requireContext().showToast(R.string.crash_copied, Toast.LENGTH_LONG)
                 }
             }
-            R.id.tasksOnHome -> {
-                prefs.tasksOnHome = !prefs.tasksOnHome
-                populateTaskAccounts()
-                viewModel.refreshWidgets()
-            }
-            R.id.googleTasksAccount -> toggleTaskAccount(app.olauncher.tasks.TaskProvider.GOOGLE)
-            R.id.msTodoAccount -> toggleTaskAccount(app.olauncher.tasks.TaskProvider.MICROSOFT)
-            R.id.msClientId -> requireContext().showInputDialog(
-                title = R.string.ms_client_id,
-                hint = R.string.ms_client_id_hint,
-                initial = app.olauncher.tasks.AccountsStore(requireContext()).msClientId,
-            ) {
-                app.olauncher.tasks.AccountsStore(requireContext()).msClientId = it
-                populateTaskAccounts()
-            }
             R.id.exportSettings -> exportLauncher.launch("noir-settings.json")
             R.id.importSettings -> importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*"))
             R.id.widgetsCount -> findNavController().navigate(R.id.action_settingsFragment_to_widgetsFragment)
@@ -284,10 +269,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.drawerAlphabet.setOnClickListener(this)
         binding.breathe.setOnClickListener(this)
         binding.exportSettings.setOnClickListener(this)
-        binding.googleTasksAccount.setOnClickListener(this)
-        binding.tasksOnHome.setOnClickListener(this)
-        binding.msTodoAccount.setOnClickListener(this)
-        binding.msClientId.setOnClickListener(this)
         binding.crashReport.setOnClickListener(this)
         binding.crashReport.setOnLongClickListener {
             app.olauncher.helper.CrashLog.clear(requireContext())
@@ -776,37 +757,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.crashReport.visibility = if (crash == null) View.GONE else View.VISIBLE
     }
 
-    private fun populateTaskAccounts() {
-        val store = app.olauncher.tasks.AccountsStore(requireContext())
-        binding.tasksOnHome.text = getString(if (prefs.tasksOnHome) R.string.on else R.string.off)
-        binding.googleTasksAccount.text = getString(if (store.googleSignedIn) R.string.tasks_sign_out else R.string.tasks_sign_in)
-        binding.msTodoAccount.text = getString(if (store.signedIn(app.olauncher.tasks.TaskProvider.MICROSOFT)) R.string.tasks_sign_out else R.string.tasks_sign_in)
-        binding.msClientId.text = store.msClientId.ifBlank { getString(R.string.not_set) }
-    }
-
-    private fun toggleTaskAccount(provider: app.olauncher.tasks.TaskProvider) {
-        val store = app.olauncher.tasks.AccountsStore(requireContext())
-        if (store.signedIn(provider)) {
-            store.signOut(provider)
-            populateTaskAccounts()
-            viewModel.refreshWidgets()
-            return
-        }
-        // Sign-in starts from the widget on the home screen, where its result is shown
-        val id = provider.id
-        if (id !in HomeWidgets.allMembers(prefs.widgets)) {
-            val partner = if (provider == app.olauncher.tasks.TaskProvider.GOOGLE) HomeWidgets.MSTODO else HomeWidgets.GTASKS
-            val i = prefs.widgets.indexOf(partner)
-            prefs.widgets = if (i >= 0) prefs.widgets.toMutableList().also { it[i] = HomeWidgets.stackOf(listOf(partner, id)) }
-            else prefs.widgets + id
-            viewModel.refreshWidgets()
-        }
-        requireContext().showToast(R.string.tasks_sign_in_from_home, Toast.LENGTH_LONG)
-        findNavController().popBackStack(R.id.mainFragment, false)
-    }
-
     private fun populateExtras() {
-        populateTaskAccounts()
         populateCrashReport()
         binding.widgetsCount.text = prefs.widgets.size.toString()
         binding.foldersCount.text = FolderStore(requireContext()).getAll().size.toString()

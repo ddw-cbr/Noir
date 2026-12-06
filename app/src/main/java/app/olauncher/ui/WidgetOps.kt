@@ -40,6 +40,34 @@ object WidgetOps {
         prefs.widgets = list
     }
 
+    /**
+     * New widgets go into the carousel instead of piling up below: they join the first stack on the
+     * home screen, or the first widget if there's no stack yet. The new page is the one shown.
+     */
+    fun addToCarousel(prefs: Prefs, id: String) {
+        val list = prefs.widgets.toMutableList()
+        val index = list.indexOfFirst { HomeWidgets.isStack(it) }.takeIf { it >= 0 } ?: if (list.isEmpty()) -1 else 0
+        if (index < 0) {
+            prefs.widgets = listOf(id)
+            return
+        }
+        val members = HomeWidgets.stackMembers(list[index]).filterNot { it == id } + id
+        list[index] = HomeWidgets.stackOf(members)
+        prefs.widgets = list
+        prefs.putInt(HomeWidgets.stackPageKey(members), members.lastIndex)
+    }
+
+    /** Takes one widget out of its stack and puts it on its own right under the stack */
+    fun takeOutOfStack(prefs: Prefs, id: String) {
+        val list = prefs.widgets.toMutableList()
+        val index = indexOf(prefs, id)
+        if (index < 0 || !HomeWidgets.isStack(list[index])) return
+        val rest = HomeWidgets.stackMembers(list[index]) - id
+        list[index] = HomeWidgets.stackOf(rest)
+        list.add(index + 1, id)
+        prefs.widgets = list
+    }
+
     fun resize(prefs: Prefs, appWidgetId: Int, deltaDp: Int) {
         val current = prefs.getSystemWidgetHeightDp(appWidgetId, 120)
         prefs.setSystemWidgetHeightDp(appWidgetId, (current + deltaDp).coerceIn(48, 600))
