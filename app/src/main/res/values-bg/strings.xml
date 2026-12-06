@@ -318,4 +318,10 @@
     <string name="widget_background">Фон</string>
     <string name="widget_search_hint">Търсене на уиджет</string>
     <string name="widget_missing_hint">не се зареди, задръжте за опции</string>
+    <string name="widget_error_allocate">Android не даде място за нов уиджет. Рестартирайте телефона и опитайте пак.</string>
+    <string name="widget_error_bind">Android не позволи на Noir да постави този уиджет. Когато ви пита, натиснете „Създай“ / „Разреши“.</string>
+    <string name="widget_error_configure">Екранът за настройка на уиджета беше затворен, без да завърши, затова не беше добавен.</string>
+    <string name="widget_error_configure_open">Екранът за настройка на този уиджет не може да се отвори.</string>
+    <string name="widget_added_not_configured">Уиджетът е добавен, но настройката му не завърши. Ако изглежда празен, задръжте го и изберете „Настрой отново“.</string>
+    <string name="widget_reconfigure">Настрой отново</string>
 </resources>

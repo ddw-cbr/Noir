@@ -64,7 +64,10 @@ class MainActivity : AppCompatActivity() {
     private var profileReceiver: BroadcastReceiver? = null
     private var launcherAppsCallback: LauncherApps.Callback? = null
     private var messageDialog: OlDialog? = null
-    private var pendingWidgetId = -1
+    /** The widget being added; kept in prefs so a restart while its setup screen is open doesn't lose it */
+    private var pendingWidgetId: Int
+        get() = prefs.getInt("PENDING_WIDGET_ID", -1)
+        set(value) = prefs.putInt("PENDING_WIDGET_ID", value)
 
     val appWidgetHost: AppWidgetHost by lazy { app.olauncher.ui.NoirWidgetHost(applicationContext, Constants.APP_WIDGET_HOST_ID) }
 
@@ -314,6 +317,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun restartLauncherOrCheckTheme(forceRestart: Boolean = false) {
+        // Never restart while a widget's setup screen is open: its answer would get lost
+        if (pendingWidgetId != -1 && !forceRestart) return checkTheme()
         if (forceRestart || prefs.launcherRestartTimestamp.hasBeenHours(4)) {
             prefs.launcherRestartTimestamp = System.currentTimeMillis()
             cacheDir.deleteRecursively()
@@ -368,7 +373,7 @@ class MainActivity : AppCompatActivity() {
         val id = try {
             appWidgetHost.allocateAppWidgetId()
         } catch (e: Exception) {
-            showToast(getString(R.string.widget_add_failed))
+            showWidgetProblem(getString(R.string.widget_error_allocate))
             return
         }
         pendingWidgetId = id
@@ -388,7 +393,7 @@ class MainActivity : AppCompatActivity() {
             @Suppress("DEPRECATION")
             startActivityForResult(intent, Constants.REQUEST_CODE_BIND_WIDGET)
         } catch (e: Exception) {
-            cancelWidget(id)
+            cancelWidget(id, getString(R.string.widget_error_bind))
         }
     }
 
@@ -407,19 +412,39 @@ class MainActivity : AppCompatActivity() {
         finishAddingWidget(id)
     }
 
-    private fun finishAddingWidget(id: Int) {
+    private fun finishAddingWidget(id: Int, configured: Boolean = true) {
         pendingWidgetId = -1
         prefs.widgets = prefs.widgets + "${HomeWidgets.SYSTEM_PREFIX}$id"
         viewModel.refreshWidgets()
-        showToast(getString(R.string.widget_added))
+        if (configured) showToast(getString(R.string.widget_added))
+        else showWidgetProblem(getString(R.string.widget_added_not_configured))
         if (navController.currentDestination?.id == R.id.widgetPickerFragment)
             navController.popBackStack()
     }
 
-    private fun cancelWidget(id: Int) {
+    private fun cancelWidget(id: Int, reason: String) {
         pendingWidgetId = -1
         runCatching { appWidgetHost.deleteAppWidgetId(id) }
-        showToast(getString(R.string.widget_add_failed))
+        showWidgetProblem(reason)
+    }
+
+    private fun showWidgetProblem(reason: String) {
+        messageDialog?.dismiss()
+        messageDialog = createDialog(R.string.widget, R.string.okay) { container ->
+            android.widget.TextView(container.context, null, 0, R.style.TextSmall).apply {
+                text = reason
+                setPadding(0, 16, 0, 8)
+            }
+        }.also { it.showRespectingStatusBar() }
+    }
+
+    /** Opens the widget's own setup screen again (e.g. to pick another list) */
+    fun reconfigureWidget(appWidgetId: Int) {
+        try {
+            appWidgetHost.startAppWidgetConfigureActivityForResult(this, appWidgetId, 0, Constants.REQUEST_CODE_RECONFIGURE_WIDGET, null)
+        } catch (e: Exception) {
+            showWidgetProblem(getString(R.string.widget_error_configure_open))
+        }
     }
 
     @Deprecated("Deprecated in Java")
@@ -438,13 +463,24 @@ class MainActivity : AppCompatActivity() {
 
             Constants.REQUEST_CODE_BIND_WIDGET -> {
                 if (widgetId == -1) return
-                if (resultCode == Activity.RESULT_OK) configureWidget(widgetId) else cancelWidget(widgetId)
+                if (resultCode == Activity.RESULT_OK) configureWidget(widgetId)
+                else cancelWidget(widgetId, getString(R.string.widget_error_bind))
             }
 
             Constants.REQUEST_CODE_CONFIGURE_WIDGET -> {
                 if (widgetId == -1) return
-                if (resultCode == Activity.RESULT_OK) finishAddingWidget(widgetId) else cancelWidget(widgetId)
+                when {
+                    resultCode == Activity.RESULT_OK -> finishAddingWidget(widgetId)
+                    // Some apps' setup screens report "cancelled" even after a choice; the widget
+                    // is bound, so keep it rather than throw it away
+                    AppWidgetManager.getInstance(this).getAppWidgetInfo(widgetId) != null ->
+                        finishAddingWidget(widgetId, configured = false)
+
+                    else -> cancelWidget(widgetId, getString(R.string.widget_error_configure))
+                }
             }
+
+            Constants.REQUEST_CODE_RECONFIGURE_WIDGET -> viewModel.refreshWidgets()
 
             Constants.REQUEST_CODE_ENABLE_ADMIN -> {
                 if (resultCode == Activity.RESULT_OK)

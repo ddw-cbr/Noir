@@ -406,6 +406,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 prefs.setWidgetOpacity(id, value); done()
             }
         }
+        if (systemId != null && android.appwidget.AppWidgetManager.getInstance(context).getAppWidgetInfo(systemId)?.configure != null)
+            actions += getString(R.string.widget_reconfigure) to { (activity as? MainActivity)?.reconfigureWidget(systemId) }
         if (systemId != null) {
             actions += getString(R.string.taller) to { WidgetOps.resize(prefs, systemId, 24); done() }
             actions += getString(R.string.shorter) to { WidgetOps.resize(prefs, systemId, -24); done() }

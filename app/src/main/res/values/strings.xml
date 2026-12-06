@@ -339,4 +339,10 @@
     <string name="widget_background">Background</string>
     <string name="widget_search_hint">Search widgets</string>
     <string name="widget_missing_hint">couldn\'t load it, hold for options</string>
+    <string name="widget_error_allocate">Android didn\'t give Noir a new widget slot. Please restart the phone and try again.</string>
+    <string name="widget_error_bind">Android didn\'t allow Noir to place this widget. When asked, tap “Create” / “Allow”.</string>
+    <string name="widget_error_configure">The widget\'s setup screen was closed without finishing, so it wasn\'t added.</string>
+    <string name="widget_error_configure_open">This widget\'s setup screen can\'t be opened.</string>
+    <string name="widget_added_not_configured">The widget was added, but its setup didn\'t finish. If it looks empty, hold it and choose “Set up again”.</string>
+    <string name="widget_reconfigure">Set up again</string>
 </resources>
