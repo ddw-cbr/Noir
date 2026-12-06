@@ -203,11 +203,22 @@ class HomeWidgets(
 
     // ---------- Views ----------
 
+    /** Placeholder page for a stacked widget that couldn't be loaded */
+    private fun missingPage(id: String): View = secondaryText(
+        "${label(context, id)}  ·  " + context.getString(R.string.widget_missing_hint)
+    ).apply {
+        setPadding(0, 12.dpToPx(), 0, 12.dpToPx())
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        setOnTouchListener(listener.touchListener(this, {}) { listener.onWidgetLongPress(id) })
+    }
+
     /** A swipeable stack with page dots under it */
     private fun buildStack(id: String, container: LinearLayout): View? {
         val pages = stackMembers(id).mapNotNull { member ->
             val systemId = systemWidgetId(member)
-            (if (systemId != null) buildSystemWidget(systemId, container) else buildTextWidget(member))?.let { widget ->
+            // A widget that can't be shown keeps its page, so the stack still swipes and says what's wrong
+            ((if (systemId != null) buildSystemWidget(systemId, container) else buildTextWidget(member))
+                ?: missingPage(member)).let { widget ->
                 // Each page sits in its own holder: the stack shows and hides the holder, so a widget
                 // that makes itself visible when it refreshes can't show through on another page
                 val height = widget.layoutParams?.height ?: ViewGroup.LayoutParams.WRAP_CONTENT

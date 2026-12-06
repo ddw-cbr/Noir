@@ -67,7 +67,7 @@ class WidgetStackView(context: Context) : FrameLayout(context) {
                 val dx = event.x - downX
                 val dy = event.y - downY
                 // A sideways drag belongs to the stack; taps and vertical moves stay with the widget
-                if (abs(dx) > slop && abs(dx) > abs(dy) * 1.5f) {
+                if (abs(dx) > slop && abs(dx) > abs(dy)) {
                     dragging = true
                     parent?.requestDisallowInterceptTouchEvent(true)
                     return true
@@ -96,7 +96,7 @@ class WidgetStackView(context: Context) : FrameLayout(context) {
 
             MotionEvent.ACTION_MOVE -> {
                 val dx = event.x - downX
-                if (!dragging && abs(dx) > slop && abs(dx) > abs(event.y - downY) * 1.5f) {
+                if (!dragging && abs(dx) > slop && abs(dx) > abs(event.y - downY)) {
                     dragging = true
                     parent?.requestDisallowInterceptTouchEvent(true)
                 }
@@ -158,6 +158,15 @@ class WidgetStackView(context: Context) : FrameLayout(context) {
             })
             start()
         }
+    }
+
+    /**
+     * Widgets with lists ask their parents not to steal the touch once they scroll. The stack still
+     * needs to see sideways swipes, so it passes the request on to its own parents but keeps watching.
+     */
+    override fun requestDisallowInterceptTouchEvent(disallowIntercept: Boolean) {
+        if (childCount < 2) super.requestDisallowInterceptTouchEvent(disallowIntercept)
+        else parent?.requestDisallowInterceptTouchEvent(disallowIntercept)
     }
 
     override fun onDetachedFromWindow() {

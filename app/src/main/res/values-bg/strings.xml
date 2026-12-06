@@ -317,4 +317,5 @@
     <string name="all_widgets">Всички уиджети…</string>
     <string name="widget_background">Фон</string>
     <string name="widget_search_hint">Търсене на уиджет</string>
+    <string name="widget_missing_hint">не се зареди, задръжте за опции</string>
 </resources>

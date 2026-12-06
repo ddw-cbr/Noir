@@ -89,4 +89,43 @@ class WidgetStackTest {
         looper.idleFor(Duration.ofSeconds(1))
         assertEquals(2, find(again.findViewById(R.id.widgetsTop))!!.current)
     }
+
+    @Test
+    fun missingWidgetKeepsItsPage() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = Prefs(context)
+        prefs.firstOpen = false
+        prefs.launcherRestartTimestamp = System.currentTimeMillis()
+        prefs.noteText = "Бележка"
+        prefs.widgets = listOf(HomeWidgets.stackOf(listOf("sys:999", HomeWidgets.NOTE)))
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        assertEquals(2, find(activity.findViewById(R.id.widgetsTop))!!.childCount)
+    }
+
+    @Test
+    fun swipeWorksEvenIfTheWidgetGrabsTheTouch() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val activity = Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
+        val stack = WidgetStackView(activity)
+        repeat(2) {
+            // Like a widget's list: takes the touch and asks parents not to intercept
+            stack.addView(object : View(activity) {
+                override fun onTouchEvent(event: MotionEvent): Boolean {
+                    parent?.requestDisallowInterceptTouchEvent(true)
+                    return true
+                }
+            }, android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 300))
+        }
+        activity.setContentView(stack, ViewGroup.LayoutParams(800, 300))
+        val looper = shadowOf(Looper.getMainLooper())
+        looper.idle()
+        val t = SystemClock.uptimeMillis()
+        stack.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, 700f, 150f, 0))
+        // A slightly diagonal swipe, as fingers really move
+        for (i in 1..6) stack.dispatchTouchEvent(MotionEvent.obtain(t, t + i * 16L, MotionEvent.ACTION_MOVE, 700f - i * 90f, 150f + i * 12f, 0))
+        stack.dispatchTouchEvent(MotionEvent.obtain(t, t + 120, MotionEvent.ACTION_UP, 160f, 222f, 0))
+        looper.idleFor(Duration.ofMillis(500))
+        assertEquals(1, stack.current)
+    }
 }
