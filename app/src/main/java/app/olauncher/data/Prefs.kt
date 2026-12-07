@@ -667,9 +667,9 @@ class Prefs(context: Context) {
     }
 
     /** Hides the icon column without forgetting its apps */
-    /** "noir" (Noir's line icons first), "app" (the apps' own monochrome icons first) or an icon pack's package */
+    /** "arcticons" (built-in Arcticons first), "noir" (Noir's line icons first), "app" (the apps' own monochrome icons first) or an icon pack's package */
     var iconSource: String
-        get() = prefs.getString("ICON_SOURCE", "noir") ?: "noir"
+        get() = prefs.getString("ICON_SOURCE", "arcticons") ?: "arcticons"
         set(value) = prefs.edit { putString("ICON_SOURCE", value) }
 
     /** Icon chosen for one app: "noir:<name>", "app", "pack" or "letter"; null = automatic */

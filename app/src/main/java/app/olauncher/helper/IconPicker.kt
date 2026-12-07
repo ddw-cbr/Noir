@@ -23,12 +23,13 @@ fun Context.showIconPicker(packageName: String, label: String, onPicked: (String
     data class Option(val value: String?, val icon: Drawable, val caption: String?)
 
     val options = mutableListOf(Option(null, IconPack.automatic(this, prefs, packageName, label), getString(R.string.icon_automatic)))
+    Arcticons.icon(this, packageName)?.let { options += Option(IconPack.OVERRIDE_ARCTICONS, it, "Arcticons") }
     IconPack.monochrome(this, packageName)?.let { options += Option(IconPack.OVERRIDE_APP, it, getString(R.string.icon_from_app)) }
     IconPack.packIcon(this, prefs.iconSource, packageName)?.let { options += Option(IconPack.OVERRIDE_PACK, it, getString(R.string.icon_from_pack)) }
-    options += Option(IconPack.OVERRIDE_LETTER, IconPack.letter(this, label), getString(R.string.icon_letter))
+    options += Option(IconPack.OVERRIDE_LETTER, IconPack.letter(this, label, prefs), getString(R.string.icon_letter))
     val suggested = IconPack.noirName(packageName, label)
     val names = NoirIcons.ALL.keys.sortedBy { if (it == suggested) "" else it }
-    names.forEach { name -> IconPack.noir(this, name)?.let { options += Option(IconPack.OVERRIDE_NOIR_PREFIX + name, it, null) } }
+    names.forEach { name -> IconPack.styledNoir(this, prefs, name)?.let { options += Option(IconPack.OVERRIDE_NOIR_PREFIX + name, it, null) } }
 
     lateinit var dialog: OlDialog
     dialog = createDialog(title = R.string.change_icon, action = R.string.close) { container ->

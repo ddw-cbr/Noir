@@ -27,16 +27,22 @@ import org.xmlpull.v1.XmlPullParser
  * Icons for the icon column and the dock. Where an icon comes from, in order:
  *  1. the icon chosen for that app (long press on the icon > Change icon)
  *  2. an installed icon pack, if one is selected in settings
- *  3. Noir's own thin line icons (original artwork: symbols for what an app does, not copies of logos),
+ *  3. the built-in Arcticons line icons (~500 popular apps), when that source is selected (the default)
+ *  4. Noir's own thin line icons (original artwork: symbols for what an app does, not copies of logos),
  *     or first the app's own monochrome icon (Android 13+) when that source is selected
- *  4. the first letter of the app in a thin circle
+ *  5. the first letter of the app in a thin circle
  */
 object IconPack {
 
+    const val SOURCE_ARCTICONS = "arcticons"
     const val SOURCE_NOIR = "noir"
     const val SOURCE_APP = "app"
 
+    /** Sources built into Noir; anything else is an icon pack's package */
+    private val BUILT_IN_SOURCES = setOf(SOURCE_ARCTICONS, SOURCE_NOIR, SOURCE_APP)
+
     const val OVERRIDE_APP = "app"
+    const val OVERRIDE_ARCTICONS = "arcticons"
     const val OVERRIDE_PACK = "pack"
     const val OVERRIDE_LETTER = "letter"
     const val OVERRIDE_NOIR_PREFIX = "noir:"
@@ -140,14 +146,15 @@ object IconPack {
     )
 
     fun icon(context: Context, packageName: String, label: String): Drawable {
-        if (FolderStore.isFolder(packageName)) return noir(context, "folder")!!
         val prefs = Prefs(context)
+        if (FolderStore.isFolder(packageName)) return styledNoir(context, prefs, "folder")!!
         when (val choice = prefs.getIconOverride(packageName)) {
             null -> {}
             OVERRIDE_APP -> monochrome(context, packageName)?.let { return it }
+            OVERRIDE_ARCTICONS -> Arcticons.icon(context, packageName)?.let { return it }
             OVERRIDE_PACK -> packIcon(context, prefs.iconSource, packageName)?.let { return it }
-            OVERRIDE_LETTER -> return LetterIcon(context, label)
-            else -> noir(context, choice.removePrefix(OVERRIDE_NOIR_PREFIX))?.let { return it }
+            OVERRIDE_LETTER -> return letter(context, label, prefs)
+            else -> styledNoir(context, prefs, choice.removePrefix(OVERRIDE_NOIR_PREFIX))?.let { return it }
         }
         return automatic(context, prefs, packageName, label)
     }
@@ -155,11 +162,12 @@ object IconPack {
     /** The icon an app gets when nothing was chosen for it */
     fun automatic(context: Context, prefs: Prefs, packageName: String, label: String): Drawable {
         val source = prefs.iconSource
-        if (source != SOURCE_NOIR && source != SOURCE_APP) packIcon(context, source, packageName)?.let { return it }
+        if (source !in BUILT_IN_SOURCES) packIcon(context, source, packageName)?.let { return it }
+        if (source == SOURCE_ARCTICONS) Arcticons.icon(context, packageName)?.let { return it }
         if (source == SOURCE_APP) monochrome(context, packageName)?.let { return it }
-        noirName(packageName, label)?.let { name -> noir(context, name)?.let { return it } }
+        noirName(packageName, label)?.let { name -> styledNoir(context, prefs, name)?.let { return it } }
         if (source != SOURCE_APP) monochrome(context, packageName)?.let { return it }
-        return LetterIcon(context, label)
+        return letter(context, label, prefs)
     }
 
     /** Name of the Noir icon for an app: known apps first, then words in its package or name */
@@ -172,7 +180,14 @@ object IconPack {
     fun noir(context: Context, name: String): Drawable? =
         NoirIcons.ALL[name]?.let { ContextCompat.getDrawable(context, it)?.mutate() }
 
-    fun letter(context: Context, label: String): Drawable = LetterIcon(context, label)
+    /** Thin lines next to Arcticons, Noir's usual weight otherwise */
+    private fun thin(prefs: Prefs) = prefs.iconSource == SOURCE_ARCTICONS
+
+    fun styledNoir(context: Context, prefs: Prefs, name: String): Drawable? =
+        (if (thin(prefs)) Arcticons.noirThin(context, name) else null) ?: noir(context, name)
+
+    fun letter(context: Context, label: String, prefs: Prefs = Prefs(context)): Drawable =
+        LetterIcon(context, label, if (thin(prefs)) 0.6f else 1.4f)
 
     fun emptySlot(context: Context): Drawable = ContextCompat.getDrawable(context, R.drawable.noir_icon_add)!!.mutate().apply { alpha = 90 }
 
@@ -292,7 +307,7 @@ object IconPack {
     }
 
     fun packIcon(context: Context, packPackage: String, packageName: String): Drawable? {
-        if (packPackage == SOURCE_NOIR || packPackage == SOURCE_APP) return null
+        if (packPackage in BUILT_IN_SOURCES) return null
         val pack = pack(context, packPackage) ?: return null
         val component = context.packageManager.getLaunchIntentForPackage(packageName)?.component?.flattenToString()
         val name = component?.let { pack.byComponent[it] } ?: pack.byPackage[packageName] ?: return null
@@ -301,7 +316,7 @@ object IconPack {
     }
 
     /** First letter in a thin circle, drawn in the launcher's font */
-    private class LetterIcon(context: Context, label: String) : Drawable() {
+    private class LetterIcon(context: Context, label: String, private val line: Float = 1.4f) : Drawable() {
         private val letter = label.trimStart().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
         private val density = context.resources.displayMetrics.density
         private val circle = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -318,7 +333,7 @@ object IconPack {
             val size = minOf(bounds.width(), bounds.height()).toFloat()
             // Same proportions as the vector icons: circle radius 8.5 and line 1.4 on a 24 grid
             val unit = size / 24f
-            circle.strokeWidth = 1.4f * unit
+            circle.strokeWidth = line * unit
             canvas.drawCircle(bounds.exactCenterX(), bounds.exactCenterY(), 8.5f * unit, circle)
             text.textSize = 9.5f * unit
             val y = bounds.exactCenterY() - (text.descent() + text.ascent()) / 2f

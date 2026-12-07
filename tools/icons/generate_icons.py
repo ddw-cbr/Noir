@@ -4,6 +4,7 @@ Writes app/src/main/res/drawable/noir_icon_<name>.xml and a preview sheet (SVG) 
 Usage: python3 tools/icons/generate_icons.py [preview.svg]
 """
 import os
+import re
 import sys
 
 STROKE = 1.5
@@ -134,6 +135,21 @@ def vector_xml(stroked, filled):
             + "\n".join(paths) + "\n</vector>\n")
 
 
+THIN_STROKE = 0.6
+
+
+def thin_svg(stroked, filled):
+    """Same icon with a thin line, to sit next to the built-in Arcticons (1 unit on a 48 grid)"""
+    parts = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">']
+    for d in stroked:
+        parts.append(f'<path d="{d}" fill="none" stroke="#fff" stroke-width="{THIN_STROKE}" '
+                     f'stroke-linecap="round" stroke-linejoin="round"/>')
+    for d in filled:
+        parts.append(f'<path d="{d}" fill="#fff"/>')
+    parts.append('</svg>')
+    return "".join(parts)
+
+
 def preview_svg(path):
     cols, cell = 8, 96
     names = sorted(ICONS)
@@ -161,6 +177,20 @@ if __name__ == "__main__":
     for name, (stroked, filled) in ICONS.items():
         with open(os.path.join(OUT, f"noir_icon_{name}.xml"), "w") as f:
             f.write(vector_xml(stroked, filled))
+    thin_dir = os.path.join(ROOT, "app/src/main/assets/noir_thin")
+    os.makedirs(thin_dir, exist_ok=True)
+    for name, (stroked, filled) in ICONS.items():
+        # Dots shrink with the line so they keep the same weight
+        small = []
+        for d in filled:
+            m = re.match(r"M([\d.-]+),([\d.-]+) A([\d.]+),", d)
+            if m:
+                r = float(m.group(3))
+                small.append(C(round(float(m.group(1)) + r, 3), float(m.group(2)), round(r * 0.6, 3)))
+            else:
+                small.append(d)
+        with open(os.path.join(thin_dir, f"{name}.svg"), "w") as f:
+            f.write(thin_svg(stroked, small))
     kotlin = os.path.join(ROOT, "app/src/main/java/app/olauncher/helper/NoirIcons.kt")
     with open(kotlin, "w") as f:
         f.write("package app.olauncher.helper\n\nimport app.olauncher.R\n\n"

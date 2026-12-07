@@ -269,6 +269,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.clockSize.setOnClickListener(this)
         binding.batteryOnTop.setOnClickListener(this)
         binding.weatherAttribution.setOnClickListener { requireContext().openUrl("https://open-meteo.com/") }
+        binding.iconsAttribution.setOnClickListener { requireContext().openUrl("https://github.com/Arcticons-Team/Arcticons") }
         binding.drawerAlphabet.setOnClickListener(this)
         binding.breathe.setOnClickListener(this)
         binding.exportSettings.setOnClickListener(this)
@@ -747,6 +748,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     // ---------- Widgets, folders, font, clock, weather ----------
 
     private fun iconSourceLabel(source: String): String = when (source) {
+        app.olauncher.helper.IconPack.SOURCE_ARCTICONS -> getString(R.string.icons_arcticons)
         app.olauncher.helper.IconPack.SOURCE_NOIR -> getString(R.string.icons_noir)
         app.olauncher.helper.IconPack.SOURCE_APP -> getString(R.string.icons_app)
         else -> app.olauncher.helper.IconPack.installedPacks(requireContext()).firstOrNull { it.packageName == source }?.label
@@ -756,8 +758,11 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     /** Noir's line icons, the apps' own monochrome icons, or an icon pack from the Play Store */
     private fun chooseIconSource() {
         val packs = app.olauncher.helper.IconPack.installedPacks(requireContext())
-        val sources = listOf(app.olauncher.helper.IconPack.SOURCE_NOIR, app.olauncher.helper.IconPack.SOURCE_APP) + packs.map { it.packageName }
-        val labels = listOf(getString(R.string.icons_noir), getString(R.string.icons_app)) + packs.map { it.label } +
+        val sources = listOf(
+            app.olauncher.helper.IconPack.SOURCE_ARCTICONS, app.olauncher.helper.IconPack.SOURCE_NOIR, app.olauncher.helper.IconPack.SOURCE_APP
+        ) + packs.map { it.packageName }
+        val labels = listOf(getString(R.string.icons_arcticons), getString(R.string.icons_noir), getString(R.string.icons_app)) +
+                packs.map { it.label } +
                 getString(R.string.icons_get_pack)
         requireContext().showChoiceDialog(R.string.icons, labels) { index ->
             if (index >= sources.size) {

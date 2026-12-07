@@ -44,5 +44,8 @@ and to DuckDuckGo when a search starting with `!` is typed in the app list. Noir
 
 - Code: GPLv3, see [LICENSE](LICENSE). Based on Olauncher © Tanuj and contributors.
 - Weather data: [Open-Meteo.com](https://open-meteo.com/), CC BY 4.0.
+- Built-in app icons (about 500, in `app/src/main/assets/arcticons/`): [Arcticons](https://github.com/Arcticons-Team/Arcticons)
+  by Donnnno and contributors, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), unchanged.
+  SVG rendering: [AndroidSVG](https://github.com/BigBadaboom/androidsvg), Apache 2.0.
 - Fonts: SIL Open Font License 1.1 (Ubuntu: Ubuntu Font Licence 1.0).
   License texts are in `app/src/main/assets/fonts/licenses/`.

@@ -307,4 +307,6 @@
     <string name="icon_from_app">Прилож.</string>
     <string name="icon_from_pack">Пакет</string>
     <string name="icon_letter">Буква</string>
+    <string name="icons_arcticons">Arcticons (вградени)</string>
+    <string name="icons_attribution">Вградени иконки: Arcticons от Donnnno и сътрудници (CC BY-SA 4.0)</string>
 </resources>

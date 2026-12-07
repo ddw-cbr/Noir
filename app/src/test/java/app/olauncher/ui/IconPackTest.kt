@@ -57,6 +57,8 @@ class IconPackTest {
             "Zoom" to "us.zoom.videomeetings", "Kindle" to "com.amazon.kindle", "Wallet" to "com.google.android.apps.walletnfcrel",
             "Xyz" to "com.example.xyz",
         )
+        listOf(IconPack.SOURCE_NOIR to "icon_pack.png", IconPack.SOURCE_ARCTICONS to "icon_pack_arcticons.png").forEach { (source, file) ->
+        app.olauncher.data.Prefs(context).iconSource = source
         val cell = 220; val icon = 96; val cols = 6
         val rows = (apps.size + cols - 1) / cols
         val bitmap = Bitmap.createBitmap(cell * cols, cell * rows, Bitmap.Config.ARGB_8888)
@@ -69,7 +71,8 @@ class IconPackTest {
             d.draw(canvas)
             canvas.drawText(name, x + cell / 2f, y + 180f, label)
         }
-        File(dir, "icon_pack.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File(dir, file).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
     }
 
     @Test

@@ -328,4 +328,6 @@
     <string name="icon_from_app">App</string>
     <string name="icon_from_pack">Pack</string>
     <string name="icon_letter">Letter</string>
+    <string name="icons_arcticons">Arcticons (built in)</string>
+    <string name="icons_attribution">Built-in icons: Arcticons by Donnnno and contributors (CC BY-SA 4.0)</string>
 </resources>

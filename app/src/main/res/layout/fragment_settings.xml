@@ -202,6 +202,17 @@
                         android:text="@string/icons_noir" />
                 </FrameLayout>
 
+                <TextView
+                    android:id="@+id/iconsAttribution"
+                    style="@style/TextSmall"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:paddingVertical="4dp"
+                    android:text="@string/icons_attribution"
+                    android:textColor="?attr/primaryColorTrans50"
+                    android:textSize="12sp" />
+
                 <FrameLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

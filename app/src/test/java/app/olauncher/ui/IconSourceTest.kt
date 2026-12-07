@@ -109,6 +109,27 @@ class IconSourceTest {
     }
 
     @Test
+    fun builtInArcticonsAreTheDefault() {
+        assertEquals(IconPack.SOURCE_ARCTICONS, prefs.iconSource)
+        val icon = app.olauncher.helper.Arcticons.icon(context, "com.android.chrome")
+        assertNotNull(icon)
+        assertEquals(icon!!.javaClass, IconPack.icon(context, "com.android.chrome", "Chrome").javaClass)
+        val bitmap = render(icon)
+        var white = 0
+        for (x in 0 until 96) for (y in 0 until 96) if (Color.alpha(bitmap.getPixel(x, y)) > 128) white++
+        assertTrue("drawn: $white", white in 100..3000) // thin lines, not a filled shape
+        // No Arcticons icon: Noir's own, drawn thin to match
+        assertEquals(app.olauncher.helper.Arcticons.noirThin(context, "bank")!!.javaClass,
+            IconPack.icon(context, "bg.example.app", "Моята банка").javaClass)
+        assertTrue(context.assets.list("noir_thin")!!.size >= NoirIcons.ALL.size)
+        // Every mapped icon exists
+        val names = context.assets.open("arcticons/map.txt").bufferedReader().readLines().map { it.split(" ")[1] }.toSet()
+        val files = context.assets.list("arcticons")!!.toSet()
+        assertTrue(names.size > 450)
+        names.forEach { assertTrue(it, "$it.svg" in files) }
+    }
+
+    @Test
     fun pickerShowsEveryIcon() {
         installThemedApp("com.android.chrome")
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
@@ -123,10 +144,11 @@ class IconSourceTest {
             }
             val root = dialog.window!!.decorView
             val grid = findGrid(root)!!
-            // Auto, app, letter + every Noir icon
-            assertEquals(3 + NoirIcons.ALL.size, grid.childCount)
+            // Auto, Arcticons, app, letter + every Noir icon
+            assertEquals(4 + NoirIcons.ALL.size, grid.childCount)
+            assertEquals("Arcticons", grid.getChildAt(1).contentDescription)
             // The suggested Noir icon comes right after the special ones
-            assertEquals("globe", grid.getChildAt(3).contentDescription)
+            assertEquals("globe", grid.getChildAt(4).contentDescription)
 
             root.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(2200, View.MeasureSpec.AT_MOST))
@@ -135,7 +157,7 @@ class IconSourceTest {
             Canvas(bitmap).apply { drawColor(Color.BLACK); root.draw(this) }
             File(dir, "icon_picker.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
 
-            grid.getChildAt(3).performClick()
+            grid.getChildAt(4).performClick()
             assertEquals(IconPack.OVERRIDE_NOIR_PREFIX + "globe", picked)
         }
     }
