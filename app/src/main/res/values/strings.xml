@@ -319,4 +319,13 @@
     <string name="widget_added_not_configured">The widget was added, but its setup didn\'t finish. If it looks empty, hold it and choose “Set up again”.</string>
     <string name="widget_reconfigure">Set up again</string>
     <string name="take_out_of_carousel">Take out of carousel</string>
+    <string name="icons">Icons</string>
+    <string name="icons_noir">Noir lines</string>
+    <string name="icons_app">App icons (monochrome)</string>
+    <string name="icons_get_pack">Get an icon pack…</string>
+    <string name="change_icon">Change icon</string>
+    <string name="icon_automatic">Auto</string>
+    <string name="icon_from_app">App</string>
+    <string name="icon_from_pack">Pack</string>
+    <string name="icon_letter">Letter</string>
 </resources>

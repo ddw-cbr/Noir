@@ -42,6 +42,7 @@ import app.olauncher.helper.openCallLog
 import app.olauncher.helper.openVideoCamera
 import app.olauncher.helper.showInputDialog
 import app.olauncher.helper.showChoiceDialog
+import app.olauncher.helper.showIconPicker
 import app.olauncher.helper.showSliderDialog
 import app.olauncher.R
 import app.olauncher.data.AppModel
@@ -226,12 +227,15 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
         requireContext().showChoiceDialog(
             R.string.app,
-            listOf(getString(R.string.change_app), getString(R.string.remove))
+            listOf(getString(R.string.change_app), getString(R.string.change_icon), getString(R.string.remove))
         ) { choice ->
-            if (choice == 0) showAppList(Constants.dockAppFlag(position), rename = false, includeHiddenApps = true)
-            else {
-                prefs.clearHomeApp(slot)
-                populateDock()
+            when (choice) {
+                0 -> showAppList(Constants.dockAppFlag(position), rename = false, includeHiddenApps = true)
+                1 -> pickIcon(slot) { populateDock() }
+                else -> {
+                    prefs.clearHomeApp(slot)
+                    populateDock()
+                }
             }
         }
     }
@@ -1211,6 +1215,15 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
     }
 
+    /** Lets the user choose the icon of the app in [slot]; the choice follows the app, not the slot */
+    private fun pickIcon(slot: Int, onDone: () -> Unit) {
+        val packageName = prefs.getAppPackage(slot)
+        requireContext().showIconPicker(packageName, prefs.getAppName(slot)) { value ->
+            prefs.setIconOverride(packageName, value)
+            onDone()
+        }
+    }
+
     private fun showIconMenu(position: Int) {
         val slot = Constants.ICON_SLOT_OFFSET + position
         if (prefs.getAppName(slot).isEmpty()) {
@@ -1219,12 +1232,15 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
         requireContext().showChoiceDialog(
             R.string.app,
-            listOf(getString(R.string.change_app), getString(R.string.remove))
+            listOf(getString(R.string.change_app), getString(R.string.change_icon), getString(R.string.remove))
         ) { choice ->
-            if (choice == 0) showAppList(Constants.iconAppFlag(position), rename = false, includeHiddenApps = true)
-            else {
-                prefs.clearHomeApp(slot)
-                populateIconApps()
+            when (choice) {
+                0 -> showAppList(Constants.iconAppFlag(position), rename = false, includeHiddenApps = true)
+                1 -> pickIcon(slot) { populateIconApps() }
+                else -> {
+                    prefs.clearHomeApp(slot)
+                    populateIconApps()
+                }
             }
         }
     }

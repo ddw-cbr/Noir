@@ -49,6 +49,13 @@ class IconPackTest {
             "Gmail" to "com.google.android.gm", "Spotify" to "com.spotify.music", "Instagram" to "com.instagram.android",
             "WhatsApp" to "com.whatsapp", "Telegram" to "org.telegram.messenger",
             "Folder" to Constants.FOLDER_PACKAGE_PREFIX + "x", "Банка" to "unknown.bank", "Notes" to "unknown.notes",
+            "Contacts" to "com.samsung.android.app.contacts", "Calculator" to "com.sec.android.app.popupcalculator",
+            "Keep" to "com.google.android.keep", "Play Store" to "com.android.vending", "Revolut" to "com.revolut.revolut",
+            "ChatGPT" to "com.openai.chatgpt", "Netflix" to "com.netflix.mediaclient", "Files" to "com.sec.android.app.myfiles",
+            "Glovo" to "com.glovo", "Weather" to "com.sec.android.daemonapp", "Health" to "com.sec.android.app.shealth",
+            "Facebook" to "com.facebook.katana", "TikTok" to "com.zhiliaoapp.musically", "Drive" to "com.google.android.apps.docs",
+            "Zoom" to "us.zoom.videomeetings", "Kindle" to "com.amazon.kindle", "Wallet" to "com.google.android.apps.walletnfcrel",
+            "Xyz" to "com.example.xyz",
         )
         val cell = 220; val icon = 96; val cols = 6
         val rows = (apps.size + cols - 1) / cols

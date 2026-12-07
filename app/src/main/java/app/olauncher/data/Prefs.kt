@@ -667,6 +667,16 @@ class Prefs(context: Context) {
     }
 
     /** Hides the icon column without forgetting its apps */
+    /** "noir" (Noir's line icons first), "app" (the apps' own monochrome icons first) or an icon pack's package */
+    var iconSource: String
+        get() = prefs.getString("ICON_SOURCE", "noir") ?: "noir"
+        set(value) = prefs.edit { putString("ICON_SOURCE", value) }
+
+    /** Icon chosen for one app: "noir:<name>", "app", "pack" or "letter"; null = automatic */
+    fun getIconOverride(packageName: String): String? = prefs.getString("ICON_OVERRIDE_$packageName", null)
+    fun setIconOverride(packageName: String, value: String?) =
+        prefs.edit { if (value == null) remove("ICON_OVERRIDE_$packageName") else putString("ICON_OVERRIDE_$packageName", value) }
+
     var iconColumnEnabled: Boolean
         get() = prefs.getBoolean("ICON_COLUMN_ENABLED", true)
         set(value) = prefs.edit { putBoolean("ICON_COLUMN_ENABLED", value) }

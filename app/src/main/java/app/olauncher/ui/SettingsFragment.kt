@@ -59,6 +59,7 @@ import app.olauncher.helper.isOlauncherDefault
 import app.olauncher.helper.isTablet
 import app.olauncher.helper.openAppInfo
 import app.olauncher.helper.openUrl
+import app.olauncher.helper.showChoiceDialog
 import app.olauncher.helper.setPlainWallpaper
 import app.olauncher.helper.showPopupMenu
 import app.olauncher.helper.showStatusBar
@@ -162,6 +163,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 populateIconColumn()
                 viewModel.refreshHome(true)
             }
+            R.id.iconSource -> chooseIconSource()
             R.id.iconColumn -> {
                 prefs.iconColumnEnabled = !prefs.iconColumnEnabled
                 populateIconColumn()
@@ -251,6 +253,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.homeAppsNum.setOnClickListener(this)
         binding.iconAppsNum.setOnClickListener(this)
         binding.iconColumn.setOnClickListener(this)
+        binding.iconSource.setOnClickListener(this)
         binding.dock.setOnClickListener(this)
         binding.dockAppsNum.setOnClickListener(this)
         binding.screenTimeOnOff.setOnClickListener(this)
@@ -743,7 +746,33 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     // ---------- Widgets, folders, font, clock, weather ----------
 
+    private fun iconSourceLabel(source: String): String = when (source) {
+        app.olauncher.helper.IconPack.SOURCE_NOIR -> getString(R.string.icons_noir)
+        app.olauncher.helper.IconPack.SOURCE_APP -> getString(R.string.icons_app)
+        else -> app.olauncher.helper.IconPack.installedPacks(requireContext()).firstOrNull { it.packageName == source }?.label
+            ?: getString(R.string.icons_noir)
+    }
+
+    /** Noir's line icons, the apps' own monochrome icons, or an icon pack from the Play Store */
+    private fun chooseIconSource() {
+        val packs = app.olauncher.helper.IconPack.installedPacks(requireContext())
+        val sources = listOf(app.olauncher.helper.IconPack.SOURCE_NOIR, app.olauncher.helper.IconPack.SOURCE_APP) + packs.map { it.packageName }
+        val labels = listOf(getString(R.string.icons_noir), getString(R.string.icons_app)) + packs.map { it.label } +
+                getString(R.string.icons_get_pack)
+        requireContext().showChoiceDialog(R.string.icons, labels) { index ->
+            if (index >= sources.size) {
+                requireContext().openUrl("https://play.google.com/store/search?q=line%20icon%20pack&c=apps")
+                return@showChoiceDialog
+            }
+            prefs.iconSource = sources[index]
+            app.olauncher.helper.IconPack.reset()
+            populateIconColumn()
+            viewModel.refreshHome(true)
+        }
+    }
+
     private fun populateIconColumn() {
+        binding.iconSource.text = iconSourceLabel(prefs.iconSource)
         binding.iconColumn.text = getString(if (prefs.iconColumnEnabled) R.string.on else R.string.off)
         binding.iconAppsNum.text = prefs.iconAppsNum.toString()
         binding.iconAppsNum.alpha = if (prefs.iconColumnEnabled) 1f else 0.4f

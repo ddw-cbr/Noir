@@ -298,4 +298,13 @@
     <string name="widget_added_not_configured">Уиджетът е добавен, но настройката му не завърши. Ако изглежда празен, задръжте го и изберете „Настрой отново“.</string>
     <string name="widget_reconfigure">Настрой отново</string>
     <string name="take_out_of_carousel">Извади от карусела</string>
+    <string name="icons">Иконки</string>
+    <string name="icons_noir">Noir линии</string>
+    <string name="icons_app">На приложенията (монохромни)</string>
+    <string name="icons_get_pack">Изтегли пакет с иконки…</string>
+    <string name="change_icon">Смени иконката</string>
+    <string name="icon_automatic">Авто</string>
+    <string name="icon_from_app">Прилож.</string>
+    <string name="icon_from_pack">Пакет</string>
+    <string name="icon_letter">Буква</string>
 </resources>
